@@ -1,0 +1,41 @@
+services:
+  perlica:
+    build: .
+    image: ghcr.io/danish-mar/perlica:latest
+    container_name: perlica
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: PERLICA
+      APP_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8000
+      # Default: persistent local SQLite (.db) inside ./data
+      DATABASE_URL: sqlite:////app/data/perlica.db
+      # To use the PostgreSQL service below instead, start with:
+      #   docker compose --profile postgres up -d
+      # and uncomment:
+      # DATABASE_URL: postgresql+psycopg://perlica:perlica@db:5432/perlica
+    volumes:
+      - ./data:/app/data
+
+  db:
+    image: postgres:16-alpine
+    container_name: perlica-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: perlica
+      POSTGRES_USER: perlica
+      POSTGRES_PASSWORD: perlica_change_me
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U perlica -d perlica"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
