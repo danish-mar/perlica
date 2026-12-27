@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-agent="{{ user.agent_theme }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} // Team &amp; AI Kanban</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("perlica-theme-v2");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/endfield.css') }}" />
+</head>
+<body>
+  <div class="edge-accent-bar" aria-hidden="true"></div>
+
+  <!-- Consistent bottom-right operator backdrop behind everything -->
+  <div class="bg-character" aria-hidden="true">
+    <img src="{{ theme_image }}" alt="" class="bg-character-img" id="bgCharacterImg" />
+  </div>
+
+  <div class="app-shell">
+    <!-- Slim Vertical Icon Rail (clean vector Endfield triad mark!) -->
+    <aside class="rail" aria-label="Main navigation">
+      <a href="/" class="rail-brand" data-route="board" title="Endfield Industries — {{ app_name }}">
+        <svg class="ef-triad" width="30" height="26" viewBox="0 0 28 24" aria-hidden="true">
+          <polygon points="14,12 20,23 8,23" fill="var(--accent)"/>
+          <polygon points="7,1 13,11 1,11" fill="var(--ink)"/>
+          <polygon points="21,1 27,11 15,11" fill="var(--ink)"/>
+        </svg>
+      </a>
+
+      <nav class="rail-nav">
+        <a href="/" class="rail-btn" data-route="board" title="Kanban Board" aria-label="Kanban Board">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="4" width="5" height="16"></rect>
+            <rect x="10" y="4" width="5" height="11"></rect>
+            <rect x="17" y="4" width="4" height="14"></rect>
+          </svg>
+          <span class="rail-label">Board</span>
+          <span class="rail-count mono" id="navTotalCount">0</span>
+        </a>
+
+        <a href="/team" class="rail-btn" data-route="team" title="Team & AI Agents" aria-label="Team & AI Agents">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="9" cy="8" r="3.5"></circle>
+            <path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"></path>
+            <rect x="16" y="7" width="5" height="5"></rect>
+            <path d="M16 15h5"></path>
+            <path d="M16 18h3"></path>
+          </svg>
+          <span class="rail-label">Agents</span>
+        </a>
+
+        <a href="/draw" class="rail-btn" data-route="draw" title="Collaborative Draw Board" aria-label="Draw Board">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+          <span class="rail-label">Draw</span>
+        </a>
+
+        <a href="/files" class="rail-btn" data-route="files" title="Team File Manager" aria-label="Files">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+          </svg>
+          <span class="rail-label">Files</span>
+        </a>
+
+        <a href="/chat" class="rail-btn" data-route="chat" title="Team & Agent Chat" aria-label="Chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"></path>
+          </svg>
+          <span class="rail-label">Chat</span>
+        </a>
+
+        <a href="/settings" class="rail-btn" data-route="settings" title="Profile, Theme & Admin" aria-label="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path>
+          </svg>
+          <span class="rail-label">Theme</span>
+        </a>
+
+        <a href="/database" class="rail-btn" data-route="database" title="Database" aria-label="Database">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <ellipse cx="12" cy="5.5" rx="7" ry="3"></ellipse>
+            <path d="M5 5.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path>
+            <path d="M5 11.5v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path>
+          </svg>
+          <span class="rail-label">DB</span>
+        </a>
+
+        <a href="/docs" target="_blank" rel="noreferrer" class="rail-btn" title="API Docs" aria-label="API Docs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <polyline points="8 7 3 12 8 17"></polyline>
+            <polyline points="16 7 21 12 16 17"></polyline>
+            <line x1="13.5" y1="4.5" x2="10.5" y2="19.5"></line>
+          </svg>
+          <span class="rail-label">API</span>
+        </a>
+      </nav>
+
+      <div class="rail-bottom">
+        <button type="button" class="rail-util" id="themeToggle" title="Switch light / dark mode" aria-label="Switch theme">
+          <span id="themeIcon" class="mono">LT</span>
+        </button>
+
+        <button type="button" class="rail-util" id="logoutBtn" title="Sign Out" aria-label="Sign Out">
+          <span class="mono">OUT</span>
+        </button>
+
+        <button type="button" class="rail-cta" id="openCreateBtn" title="Add Task">
+          <svg width="16" height="14" viewBox="0 0 24 21" aria-hidden="true">
+            <polygon points="12,11 17,20 7,20" fill="var(--accent)"/>
+            <polygon points="6,1 11,10 1,10" fill="var(--accent)"/>
+            <polygon points="18,1 23,10 13,10" fill="var(--accent)"/>
+          </svg>
+          <span class="rail-cta-text mono">+ TASK</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="mobile-bar">
+      <a href="/" class="mobile-brand" data-route="board">
+        <svg width="22" height="19" viewBox="0 0 28 24" aria-hidden="true">
+          <polygon points="14,12 20,23 8,23" fill="var(--accent)"/>
+          <polygon points="7,1 13,11 1,11" fill="var(--ink)"/>
+          <polygon points="21,1 27,11 15,11" fill="var(--ink)"/>
+        </svg>
+        <span class="mobile-brand-name">{{ app_name }}</span>
+      </a>
+      <div class="mobile-actions">
+        <button type="button" class="icon-btn mono" id="themeToggleMobile" aria-label="Toggle theme">LT</button>
+        <button type="button" class="btn btn-primary" data-action="new-task">+ Task</button>
+      </div>
+    </header>
+
+    <!-- Main Fluid Landscape Stage -->
+    <main class="stage">
+      <!-- BOARD VIEW -->
+      <section class="view" id="view-board" data-view="board">
+        <header class="board-hero">
+            <div class="board-hero-left">
+            <div class="hero-meta-row mono">
+              <span class="ef-tag">ENDFIELD INDUSTRIES</span>
+              <span class="meta-sep">/</span>
+              <span id="topbarPath">// KANBAN BOARD</span>
+              <span class="meta-sep">/</span>
+              <span class="db-inline"><i class="live-dot"></i> <span id="heroDbText">{{ db_backend | upper }} · {{ db_target }}</span></span>
+            </div>
+            <h1 class="board-title" id="heroProjectTitle">Perlica Core</h1>
+            <p class="board-subtitle">
+              Signed in as <strong id="headerUserName">{{ user.display_name }}</strong>
+              <span class="role-badge mono" id="headerUserRole">{{ user.role }}</span>
+              — drag cards between columns to keep humans and AI agents in sync.
+            </p>
+            <div class="cmyk-rule" aria-hidden="true"></div>
+            <div class="progress-wrap">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+              </div>
+              <span class="progress-label mono" id="progressLabel">0% DONE</span>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-chip">
+              <span class="mono metric-num" id="statTotal">0</span>
+              <span class="mono metric-lbl">TASKS</span>
+            </div>
+            <div class="metric-chip is-agent">
+              <span class="mono metric-num" id="statAgents">0</span>
+              <span class="mono metric-lbl">AI AGENTS</span>
+            </div>
+            <div class="metric-chip">
+              <span class="mono metric-num" id="statHumans">0</span>
+              <span class="mono metric-lbl">TEAM</span>
+            </div>
+            <div class="metric-chip is-done">
+              <span class="mono metric-num" id="statDone">0</span>
+              <span class="mono metric-lbl">DONE</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Controls Toolbar -->
+        <div class="board-toolbar">
+          <div class="toolbar-left">
+            <div class="project-switcher">
+              <span class="proj-badge mono" id="activeProjectCode">CORE</span>
+              <select id="projectSelect" class="project-select" aria-label="Active project"></select>
+              <button type="button" class="btn btn-outline proj-new-btn" id="newProjectBtn" title="Create new project">+ Project</button>
+            </div>
+            <input
+              type="search"
+              id="searchInput"
+              class="input search-input"
+              placeholder="Search tasks, code, tag, or assignee... (press /)"
+              aria-label="Search tasks"
+            />
+            <div class="filter-group" role="group" aria-label="Filter by assignee type">
+              <button type="button" class="filter-btn is-active" data-assignee-filter="ALL">ALL</button>
+              <button type="button" class="filter-btn" data-assignee-filter="AGENT">AI AGENTS</button>
+              <button type="button" class="filter-btn" data-assignee-filter="HUMAN">TEAM</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-outline" data-route="settings" id="quickThemeBtn">Agent Theme</button>
+            <button type="button" class="btn btn-primary" data-action="new-task">+ New Task</button>
+          </div>
+        </div>
+
+        <div class="kanban-grid" id="kanbanGrid" aria-label="Kanban board columns"></div>
+      </section>
+
+      <!-- TEAM & AI AGENTS VIEW -->
+      <section class="view" id="view-team" data-view="team" hidden>
+        <div class="section-head">
+          <div>
+            <p class="panel-kicker mono">// CONNECTED AGENTS &amp; TEAM</p>
+            <h1 class="section-title">Agents Under Users</h1>
+            <p class="section-sub">Register real agents (like Antigravity) under your account and connect them with a Bearer token.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-action="new-task">+ Assign Task</button>
+        </div>
+
+        <form class="panel" id="registerAgentForm">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker mono">// CONNECT AN AGENT</p>
+              <h2 class="panel-title">Register New Agent</h2>
+            </div>
+          </div>
+          <div class="agent-form-row">
+            <input type="text" id="newAgentName" class="input" required maxlength="64" placeholder="Agent name (e.g. Keqing, Noir, Codex)" />
+            <select id="newAgentProvider" class="input">
+              <option value="antigravity">Antigravity</option>
+              <option value="codex">Codex</option>
+              <option value="claude">Claude</option>
+              <option value="custom">Custom CLI / API</option>
+            </select>
+            <button type="submit" class="btn btn-primary">+ Create Token</button>
+          </div>
+          <div class="token-reveal" id="agentTokenBox" hidden>
+            <div class="token-reveal-head mono">
+              <span>COPY THIS TOKEN NOW (SHOWN ONCE)</span>
+              <button type="button" class="action-link mono" id="copyAgentTokenBtn">Copy Token</button>
+            </div>
+            <pre><code id="agentTokenValue"></code></pre>
+            <div class="token-reveal-head mono" style="margin-top: 8px;">
+              <span>ANTIGRAVITY SETUP PROMPT (MCP + 15S CHECK)</span>
+              <button type="button" class="action-link mono" id="copyAgentPromptBtn">Copy Prompt</button>
+            </div>
+            <pre class="prompt-pre"><code id="agentPromptValue"></code></pre>
+            <p class="panel-desc mono" style="font-size: 11px;">
+              Heartbeat: <code id="agentCurlHint"></code>
+            </p>
+          </div>
+        </form>
+
+        <div class="agents-grid" id="agentsGrid"></div>
+      </section>
+
+      <!-- COLLABORATIVE DRAW BOARD (Excalidraw-style live WebSocket canvas) -->
+      <section class="view" id="view-draw" data-view="draw" hidden>
+        <div class="excali-shell" id="drawCanvasWrap">
+          <canvas id="drawCanvas"></canvas>
+          <div class="draw-cursors" id="drawCursors" aria-hidden="true"></div>
+          <input type="text" id="inlineTextInput" class="inline-text-input" hidden placeholder="Type & press Enter..." />
+
+          <!-- Floating Top-Center Tool Dock -->
+          <div class="excali-dock" role="toolbar" aria-label="Drawing tools">
+            <button type="button" class="tool-btn" data-tool="select" title="Select / Move (V)">Move</button>
+            <button type="button" class="tool-btn" data-tool="hand" title="Pan Canvas (H)">Pan</button>
+            <span class="dock-sep"></span>
+            <button type="button" class="tool-btn is-active" data-tool="pen" title="Pen (P)">Pen</button>
+            <button type="button" class="tool-btn" data-tool="rect" title="Rectangle (R)">Rect</button>
+            <button type="button" class="tool-btn" data-tool="diamond" title="Diamond (D)">Diamond</button>
+            <button type="button" class="tool-btn" data-tool="ellipse" title="Circle (O)">Circle</button>
+            <button type="button" class="tool-btn" data-tool="line" title="Line (L)">Line</button>
+            <button type="button" class="tool-btn" data-tool="arrow" title="Arrow (A)">Arrow</button>
+            <button type="button" class="tool-btn" data-tool="text" title="Text (T)">Text</button>
+            <span class="dock-sep"></span>
+            <button type="button" class="tool-btn" data-tool="eraser" title="Eraser (E)">Erase</button>
+          </div>
+
+          <!-- Floating Top-Right Collaboration & Actions -->
+          <div class="excali-actions">
+            <span class="peers-badge mono" title="Collaborators online">
+              <i class="live-dot"></i>
+              <span id="drawStatusText">CONNECTING</span>
+            </span>
+            <button type="button" class="dock-action mono" id="drawUndoBtn" title="Undo (Ctrl+Z)">Undo</button>
+            <button type="button" class="dock-action mono" id="drawExportBtn" title="Download PNG">PNG</button>
+            <button type="button" class="dock-action is-danger mono" id="drawClearBtn" title="Clear Board">Clear</button>
+          </div>
+
+          <!-- Floating Left Style Inspector -->
+          <aside class="excali-inspector" aria-label="Style options">
+            <div class="insp-group">
+              <span class="insp-label mono">STROKE</span>
+              <div class="insp-swatches">
+                <button type="button" class="color-dot is-active" data-color="accent" style="background: var(--accent);" title="Theme Accent"></button>
+                <button type="button" class="color-dot" data-color="#f3f4ef" style="background: #f3f4ef;" title="Off White"></button>
+                <button type="button" class="color-dot" data-color="#38d9f5" style="background: #38d9f5;" title="Cyan"></button>
+                <button type="button" class="color-dot" data-color="#ff5a3c" style="background: #ff5a3c;" title="Coral"></button>
+                <button type="button" class="color-dot" data-color="#2ee59d" style="background: #2ee59d;" title="Mint"></button>
+                <button type="button" class="color-dot" data-color="#a78bfa" style="background: #a78bfa;" title="Violet"></button>
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <span class="insp-label mono">FILL</span>
+              <div class="insp-swatches">
+                <button type="button" class="color-dot fill-none is-active" data-fill="none" title="No fill"></button>
+                <button type="button" class="color-dot" data-fill="rgba(255,250,0,0.16)" style="background: rgba(255,250,0,0.35);" title="Yellow tint"></button>
+                <button type="button" class="color-dot" data-fill="rgba(56,217,245,0.18)" style="background: rgba(56,217,245,0.38);" title="Cyan tint"></button>
+                <button type="button" class="color-dot" data-fill="rgba(255,90,60,0.18)" style="background: rgba(255,90,60,0.38);" title="Coral tint"></button>
+                <button type="button" class="color-dot" data-fill="rgba(46,229,157,0.18)" style="background: rgba(46,229,157,0.38);" title="Mint tint"></button>
+                <button type="button" class="color-dot" data-fill="rgba(167,139,250,0.2)" style="background: rgba(167,139,250,0.4);" title="Violet tint"></button>
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <span class="insp-label mono">WIDTH</span>
+              <div class="insp-row">
+                <button type="button" class="chip-btn" data-width="2">Thin</button>
+                <button type="button" class="chip-btn is-active" data-width="4">Med</button>
+                <button type="button" class="chip-btn" data-width="7">Bold</button>
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <span class="insp-label mono">STYLE</span>
+              <div class="insp-row">
+                <button type="button" class="chip-btn is-active" data-rough="1">Sketch</button>
+                <button type="button" class="chip-btn" data-rough="0">Clean</button>
+              </div>
+            </div>
+
+            <div class="insp-group">
+              <span class="insp-label mono">OPACITY <span id="opacityVal">100%</span></span>
+              <input type="range" id="drawOpacity" min="20" max="100" value="100" class="insp-slider" />
+            </div>
+          </aside>
+
+          <!-- Floating Bottom-Left Zoom Controls -->
+          <div class="excali-zoom mono">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Zoom out">−</button>
+            <button type="button" class="zoom-btn zoom-val" id="zoomResetBtn" title="Reset view">100%</button>
+            <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MACOS FINDER-STYLE TEAM FILE EXPLORER -->
+      <section class="view" id="view-files" data-view="files" hidden>
+        <div class="finder-window" id="fileDropzone">
+          <input type="file" id="fileInput" multiple hidden />
+
+          <!-- Left Finder Sidebar -->
+          <aside class="finder-sidebar">
+            <div class="finder-side-group">
+              <span class="finder-side-title mono">LOCATIONS</span>
+              <button type="button" class="finder-side-btn is-active" data-finder-cat="">Shared Drive</button>
+              <button type="button" class="finder-side-btn" data-finder-cat="images">Images</button>
+              <button type="button" class="finder-side-btn" data-finder-cat="docs">Docs &amp; PDFs</button>
+              <button type="button" class="finder-side-btn" data-finder-cat="code">Code &amp; Notes</button>
+            </div>
+            <div class="finder-side-group">
+              <span class="finder-side-title mono">PINNED FAVORITES</span>
+              <div id="finderPinnedFolders" class="finder-side-folders"></div>
+            </div>
+            <div class="finder-side-group">
+              <span class="finder-side-title mono">FOLDERS</span>
+              <div id="finderRootFolders" class="finder-side-folders"></div>
+            </div>
+          </aside>
+
+          <!-- Center Explorer Area -->
+          <div class="finder-main">
+            <div class="finder-toolbar">
+              <div class="finder-nav-left">
+                <button type="button" class="dock-action mono" id="finderUpBtn" title="Up one folder" disabled>↑</button>
+                <div class="finder-crumbs mono" id="finderBreadcrumbs"></div>
+              </div>
+              <div class="finder-nav-right">
+                <input type="search" id="fileSearchInput" class="input finder-search" placeholder="Search..." aria-label="Search files and folders" />
+                <div class="finder-view-toggle" role="group" aria-label="View mode">
+                  <button type="button" class="chip-btn is-active" data-view-mode="grid" title="Grid view">Grid</button>
+                  <button type="button" class="chip-btn" data-view-mode="list" title="List view">List</button>
+                </div>
+                <button type="button" class="btn btn-outline" id="newFolderBtn">+ Folder</button>
+                <button type="button" class="btn btn-primary" id="fileBrowseBtn">+ Upload</button>
+              </div>
+            </div>
+
+            <div class="finder-body" id="filesListMount"></div>
+            <div class="finder-statusbar mono">
+              <span id="finderStatusCount">0 items</span>
+              <span>Drag &amp; drop files anywhere here to upload</span>
+            </div>
+          </div>
+
+          <!-- Right Quick Look Preview Pane -->
+          <aside class="finder-preview" id="finderPreview" hidden>
+            <div class="preview-head">
+              <strong class="preview-title" id="previewName">File Preview</strong>
+              <button type="button" class="icon-btn" id="previewCloseBtn" aria-label="Close preview">✕</button>
+            </div>
+            <div class="preview-stage" id="previewStage"></div>
+            <div class="preview-meta mono" id="previewMeta"></div>
+            <div class="preview-move">
+              <label class="insp-label mono" for="previewMoveSelect">MOVE TO FOLDER</label>
+              <select id="previewMoveSelect" class="input finder-move-select"></select>
+            </div>
+            <div class="preview-actions">
+              <button type="button" class="btn btn-outline" id="previewRenameBtn">Rename</button>
+              <a href="#" target="_blank" rel="noreferrer" class="btn btn-outline" id="previewOpenBtn">Open</a>
+              <a href="#" class="btn btn-primary" id="previewDownloadBtn">Download</a>
+              <button type="button" class="btn btn-danger-outline" id="previewDeleteBtn" hidden>Delete</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- REAL-TIME AGENT & TEAM CHAT -->
+      <section class="view" id="view-chat" data-view="chat" hidden>
+        <div class="chat-shell">
+          <header class="chat-head">
+            <div>
+              <p class="panel-kicker mono">// DISCUSSION</p>
+              <h1 class="panel-title">Project Chat</h1>
+            </div>
+            <span class="peers-badge mono">
+              <i class="live-dot"></i>
+              <span id="chatStatusText">CONNECTING</span>
+            </span>
+          </header>
+
+          <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+
+          <form class="chat-composer" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              class="input chat-input"
+              maxlength="4000"
+              placeholder="Message your team or agents... (Enter to send)"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PROFILE, AGENT THEME & ADMIN VIEW -->
+      <section class="view" id="view-settings" data-view="settings" hidden>
+        <div class="section-head">
+          <div>
+            <p class="panel-kicker mono">// ACCOUNT &amp; THEME</p>
+            <h1 class="section-title">Your Profile</h1>
+            <p class="section-sub">Pick your Endfield operator theme and update your account details.</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="logoutBtnSettings">Sign Out</button>
+        </div>
+
+        <div class="two-col">
+          <form class="panel" id="profileForm">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker mono">// PROFILE</p>
+                <h2 class="panel-title">Account Details</h2>
+              </div>
+              <span class="role-badge mono" id="profileRoleBadge">{{ user.role }}</span>
+            </div>
+
+            <label class="field">
+              <span class="field-label mono">DISPLAY NAME</span>
+              <input type="text" id="profileDisplayName" class="input" required maxlength="64" />
+            </label>
+
+            <label class="field">
+              <span class="field-label mono">NEW PASSWORD (OPTIONAL)</span>
+              <input type="password" id="profileNewPassword" class="input" minlength="6" placeholder="Leave blank to keep current password" />
+            </label>
+
+            <div class="field">
+              <span class="field-label mono">AGENT THEME</span>
+              <div class="theme-picker" id="profileThemePicker"></div>
+              <input type="hidden" id="profileAgentTheme" />
+            </div>
+
+            <div class="showcase-actions">
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </div>
+          </form>
+
+          <!-- Admin-only User Management Panel -->
+          <div class="panel" id="adminUsersPanel" hidden>
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker mono">// ADMIN</p>
+                <h2 class="panel-title">Manage Users</h2>
+              </div>
+              <button type="button" class="btn btn-outline" id="refreshUsersBtn">Refresh</button>
+            </div>
+            <div id="adminUsersList" class="users-list"></div>
+          </div>
+
+          <div class="panel" id="userHintPanel" hidden>
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker mono">// ACCESS</p>
+                <h2 class="panel-title">Standard User</h2>
+              </div>
+            </div>
+            <p class="section-sub">
+              You can create tasks, drag cards across the team board, and delete tasks you created.
+              Only <strong>ADMIN</strong> accounts can manage other users and delete anyone's tasks.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- DATABASE VIEW -->
+      <section class="view" id="view-database" data-view="database" hidden>
+        <div class="orbital-hero">
+          <div class="orbital-dial" aria-hidden="true">
+            <svg viewBox="0 0 320 320" class="dial-svg">
+              <circle cx="160" cy="160" r="118" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+              <circle cx="160" cy="160" r="138" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-dasharray="2 10"/>
+              <path d="M160 12 A148 148 0 0 1 264 55" fill="none" stroke="var(--accent)" stroke-width="3"/>
+              <path d="M160 308 A148 148 0 0 1 56 265" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3"/>
+            </svg>
+            <div class="dial-center mono">
+              <span class="dial-label">ENGINE</span>
+              <strong id="dialBackend">{{ db_backend | upper }}</strong>
+              <span class="dial-sub" id="dialSize">-</span>
+            </div>
+          </div>
+
+          <div class="orbital-info">
+            <p class="orbital-kicker mono">■ ENDFIELD INDUSTRIES — DATABASE</p>
+            <h1 class="orbital-title">Storage</h1>
+            <p class="orbital-copy">
+              Users, sessions, and Kanban tasks are all saved inside a local <code>.db</code> file using SQLAlchemy.
+              When you're ready for PostgreSQL, install the driver and change one line in <code>.env</code>.
+            </p>
+            <div class="orbital-stats mono">
+              <div><span>TARGET</span><strong id="dbInfoTarget">{{ db_target }}</strong></div>
+              <div><span>TYPE</span><strong id="dbInfoBackend">{{ db_backend | upper }}</strong></div>
+              <div><span>SIZE</span><strong id="dbInfoSize">-</strong></div>
+              <div><span>TASKS</span><strong id="dbInfoRows">0</strong></div>
+            </div>
+            <div class="showcase-actions">
+              <button type="button" class="btn btn-primary" id="refreshDbBtn">Refresh Info</button>
+              <button type="button" class="btn btn-orbital-outline" data-route="board">Back to Board</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker mono">// SWITCHING GUIDE</p>
+              <h2 class="panel-title">SQLite (.db) → PostgreSQL</h2>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="code-card">
+              <div class="code-head mono">LOCAL FILE (NOW)</div>
+              <pre><code>DATABASE_URL=sqlite:///./data/perlica.db</code></pre>
+            </div>
+            <div class="code-card">
+              <div class="code-head mono">POSTGRESQL (LATER)</div>
+              <pre><code>uv sync --extra postgres
+DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/perlica</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Landscape Task Modal -->
+  <div class="modal-backdrop" id="taskModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="panel-kicker mono" id="modalKicker">// NEW TASK</p>
+          <h2 class="panel-title" id="modalTitle">Create Task</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+
+      <form id="taskForm" class="form-grid-layout">
+        <input type="hidden" id="taskId" />
+
+        <div class="form-col-main">
+          <label class="field">
+            <span class="field-label mono">TITLE *</span>
+            <input type="text" id="taskTitle" class="input" required maxlength="160" placeholder="e.g. Build login page or write API tests" />
+          </label>
+
+          <label class="field">
+            <span class="field-label mono">DESCRIPTION</span>
+            <textarea id="taskDesc" class="input textarea" rows="5" maxlength="2000" placeholder="Add context, links, or notes for the team / AI agent..."></textarea>
+          </label>
+        </div>
+
+        <div class="form-col-side">
+          <div class="field">
+            <span class="field-label mono">ASSIGNED TO</span>
+            <div class="segmented" role="group" aria-label="Assignee type">
+              <button type="button" class="seg-btn is-active" data-assignee-type="AGENT">AI Agent</button>
+              <button type="button" class="seg-btn" data-assignee-type="HUMAN">Team</button>
+            </div>
+            <input type="hidden" id="taskAssigneeType" value="AGENT" />
+          </div>
+
+          <label class="field">
+            <span class="field-label mono">ASSIGNEE</span>
+            <input type="text" id="taskAssigneeName" class="input" maxlength="64" list="assigneeDatalist" placeholder="Pick below or type a name..." value="Perlica Agent" />
+            <input type="hidden" id="taskAgentId" value="" />
+            <datalist id="assigneeDatalist"></datalist>
+            <div class="quick-chips" id="assigneeQuickChips"></div>
+          </label>
+
+          <div class="two-mini">
+            <label class="field">
+              <span class="field-label mono">COLUMN</span>
+              <select id="taskColumn" class="input"></select>
+            </label>
+            <label class="field">
+              <span class="field-label mono">PRIORITY</span>
+              <select id="taskPriority" class="input"></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span class="field-label mono">TAG</span>
+            <input type="text" id="taskTag" class="input" maxlength="32" placeholder="FRONTEND, API, BUG..." value="GENERAL" />
+            <div class="quick-chips" id="tagQuickChips"></div>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-outline" id="deleteTaskBtn" hidden>Delete Task</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-outline" id="cancelModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveTaskBtn">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script id="bootstrap-data" type="application/json">{{ bootstrap | tojson }}</script>
+  <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/draw.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/files.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/chat.js') }}" defer></script>
+</body>
+</html>

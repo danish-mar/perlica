@@ -1,0 +1,14 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Environment & local SQLite database
+.env
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/uploads/

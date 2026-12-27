@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-agent="perlica">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} // Sign In</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("perlica-theme-v2");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/endfield.css') }}" />
+</head>
+<body>
+  <div class="edge-accent-bar" aria-hidden="true"></div>
+
+  <!-- Clean Endfield Industries logo backdrop (no characters on login) -->
+  <div class="auth-logo-watermark" aria-hidden="true">
+    <svg viewBox="0 0 280 240" width="440" height="378">
+      <polygon points="140,120 202,228 78,228" fill="var(--accent)"/>
+      <polygon points="72,12 134,114 10,114" fill="var(--ink)"/>
+      <polygon points="208,12 270,114 146,114" fill="var(--ink)"/>
+    </svg>
+    <span class="auth-wm-word mono">ENDFIELD INDUSTRIES</span>
+  </div>
+
+  <main class="auth-page">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <svg class="ef-triad" width="32" height="28" viewBox="0 0 28 24" aria-hidden="true">
+          <polygon points="14,12 20,23 8,23" fill="var(--accent)"/>
+          <polygon points="7,1 13,11 1,11" fill="var(--ink)"/>
+          <polygon points="21,1 27,11 15,11" fill="var(--ink)"/>
+        </svg>
+        <div>
+          <p class="auth-kicker mono">ENDFIELD INDUSTRIES</p>
+          <h1 class="auth-title">{{ app_name }}</h1>
+        </div>
+      </div>
+
+      <p class="auth-sub">Team &amp; AI agent Kanban workspace. Sign in or create an account and pick your operator theme.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab {% if mode != 'register' %}is-active{% endif %}" data-auth-mode="login">Sign In</button>
+        <button type="button" class="auth-tab {% if mode == 'register' %}is-active{% endif %}" data-auth-mode="register">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="authError" hidden></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form" {% if mode == 'register' %}hidden{% endif %}>
+        <label class="field">
+          <span class="field-label mono">USERNAME</span>
+          <input type="text" name="username" class="input" required autocomplete="username" placeholder="admin or deniz" />
+        </label>
+        <label class="field">
+          <span class="field-label mono">PASSWORD</span>
+          <input type="password" name="password" class="input" required autocomplete="current-password" placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn btn-primary auth-submit">Sign In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form" {% if mode != 'register' %}hidden{% endif %}>
+        <div class="two-mini">
+          <label class="field">
+            <span class="field-label mono">USERNAME</span>
+            <input type="text" name="username" class="input" required minlength="3" maxlength="40" pattern="[a-zA-Z0-9_.-]+" placeholder="alex" />
+          </label>
+          <label class="field">
+            <span class="field-label mono">DISPLAY NAME</span>
+            <input type="text" name="display_name" class="input" required maxlength="64" placeholder="Alex" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label mono">PASSWORD (6+ CHARS)</span>
+          <input type="password" name="password" class="input" required minlength="6" autocomplete="new-password" placeholder="Choose a password" />
+        </label>
+
+        <div class="field">
+          <span class="field-label mono">CHOOSE YOUR AGENT THEME</span>
+          <div class="theme-picker theme-picker-scroll" id="registerThemePicker">
+            {% for theme in agent_themes %}
+            <button type="button" class="theme-swatch {% if loop.first %}is-active{% endif %}" data-theme-pick="{{ theme.key }}">
+              <span class="swatch-dot" style="background: {{ theme.accent }};"></span>
+              <span class="swatch-text">
+                <strong>{{ theme.name }}</strong>
+                <small class="mono">{{ theme.tag }}</small>
+              </span>
+            </button>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="agent_theme" id="registerAgentTheme" value="perlica" />
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit">Create Account</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const errBox = document.getElementById("authError");
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+
+      const showError = (msg) => {
+        errBox.textContent = msg;
+        errBox.hidden = false;
+      };
+      const clearError = () => {
+        errBox.hidden = true;
+      };
+
+      document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          clearError();
+          const mode = btn.dataset.authMode;
+          document.querySelectorAll("[data-auth-mode]").forEach((b) =>
+            b.classList.toggle("is-active", b.dataset.authMode === mode)
+          );
+          loginForm.hidden = mode !== "login";
+          registerForm.hidden = mode !== "register";
+          history.replaceState(null, "", mode === "register" ? "/register" : "/login");
+        });
+      });
+
+      document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.themePick;
+          document.getElementById("registerAgentTheme").value = key;
+          document.documentElement.setAttribute("data-agent", key);
+          document.querySelectorAll("[data-theme-pick]").forEach((b) =>
+            b.classList.toggle("is-active", b.dataset.themePick === key)
+          );
+        });
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearError();
+        const fd = new FormData(loginForm);
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: fd.get("username"),
+            password: fd.get("password"),
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          showError(data.detail || "Could not sign in.");
+          return;
+        }
+        window.location.href = "/";
+      });
+
+      registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearError();
+        const fd = new FormData(registerForm);
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: fd.get("username"),
+            display_name: fd.get("display_name"),
+            password: fd.get("password"),
+            agent_theme: fd.get("agent_theme"),
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          showError(data.detail || "Could not create account.");
+          return;
+        }
+        window.location.href = "/";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-agent="perlica">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} // Initial Setup</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("perlica-theme-v2");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/endfield.css') }}" />
+</head>
+<body>
+  <div class="edge-accent-bar" aria-hidden="true"></div>
+
+  <div class="auth-logo-watermark" aria-hidden="true">
+    <svg viewBox="0 0 280 240" width="440" height="378">
+      <polygon points="140,120 202,228 78,228" fill="var(--accent)"/>
+      <polygon points="72,12 134,114 10,114" fill="var(--ink)"/>
+      <polygon points="208,12 270,114 146,114" fill="var(--ink)"/>
+    </svg>
+    <span class="auth-wm-word mono">ENDFIELD INDUSTRIES</span>
+  </div>
+
+  <main class="auth-page">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <svg class="ef-triad" width="32" height="28" viewBox="0 0 28 24" aria-hidden="true">
+          <polygon points="14,12 20,23 8,23" fill="var(--accent)"/>
+          <polygon points="7,1 13,11 1,11" fill="var(--ink)"/>
+          <polygon points="21,1 27,11 15,11" fill="var(--ink)"/>
+        </svg>
+        <div>
+          <p class="auth-kicker mono">FIRST-RUN SETUP // ADMIN</p>
+          <h1 class="auth-title">{{ app_name }}</h1>
+        </div>
+      </div>
+
+      <p class="auth-sub">Create the administrator account and your first project workspace. This screen locks automatically once finished.</p>
+
+      <div class="auth-error" id="setupError" hidden></div>
+
+      <form id="setupForm" class="auth-form">
+        <div class="two-mini">
+          <label class="field">
+            <span class="field-label mono">ADMIN USERNAME</span>
+            <input type="text" name="username" class="input" required minlength="3" maxlength="40" pattern="[a-zA-Z0-9_.-]+" autocomplete="username" placeholder="yourname" />
+          </label>
+          <label class="field">
+            <span class="field-label mono">DISPLAY NAME</span>
+            <input type="text" name="display_name" class="input" required maxlength="64" placeholder="Your Name" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label mono">ADMIN PASSWORD (6+ CHARS)</span>
+          <input type="password" name="password" class="input" required minlength="6" autocomplete="new-password" placeholder="Choose a strong password" />
+        </label>
+
+        <div class="two-mini">
+          <label class="field">
+            <span class="field-label mono">FIRST PROJECT</span>
+            <input type="text" name="project_name" class="input" required minlength="2" maxlength="120" value="Main Workspace" />
+          </label>
+          <label class="field">
+            <span class="field-label mono">CODE</span>
+            <input type="text" name="project_code" class="input" required maxlength="16" value="CORE" />
+          </label>
+        </div>
+
+        <div class="field">
+          <span class="field-label mono">OPERATOR THEME</span>
+          <div class="theme-picker theme-picker-scroll">
+            {% for theme in agent_themes %}
+            <button type="button" class="theme-swatch {% if loop.first %}is-active{% endif %}" data-theme-pick="{{ theme.key }}">
+              <span class="swatch-dot" style="background: {{ theme.accent }};"></span>
+              <span class="swatch-text">
+                <strong>{{ theme.name }}</strong>
+                <small class="mono">{{ theme.tag }}</small>
+              </span>
+            </button>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="agent_theme" id="setupAgentTheme" value="perlica" />
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit">Create Admin &amp; Launch</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById("setupForm");
+      const errBox = document.getElementById("setupError");
+
+      const showError = (msg) => {
+        errBox.textContent = msg;
+        errBox.hidden = false;
+      };
+
+      document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.themePick;
+          document.getElementById("setupAgentTheme").value = key;
+          document.documentElement.setAttribute("data-agent", key);
+          document.querySelectorAll("[data-theme-pick]").forEach((b) =>
+            b.classList.toggle("is-active", b.dataset.themePick === key)
+          );
+        });
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errBox.hidden = true;
+        const fd = new FormData(form);
+        const res = await fetch("/api/auth/setup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: fd.get("username"),
+            display_name: fd.get("display_name"),
+            password: fd.get("password"),
+            project_name: fd.get("project_name"),
+            project_code: fd.get("project_code"),
+            agent_theme: fd.get("agent_theme"),
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          showError(data.detail || "Could not complete setup.");
+          return;
+        }
+        window.location.href = "/";
+      });
+    })();
+  </script>
+</body>
+</html>
