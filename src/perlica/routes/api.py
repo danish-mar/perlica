@@ -8,7 +8,7 @@ from perlica.config import settings
 from perlica.database import get_db
 from perlica.deps import require_user
 from perlica.models import Agent, AssigneeType, TaskColumn, TaskRecord, User, UserRole
-from perlica.realtime import events
+from perlica.realtime import agent_wake, events
 from perlica.schemas import TaskCreate, TaskRead, TaskUpdate
 from perlica.seed import generate_next_code
 
@@ -113,6 +113,21 @@ def create_task(
     db.commit()
     db.refresh(task)
     events.emit("tasks", task.project_id)
+    events.emit(
+        "task_assigned",
+        task.project_id,
+        data={
+            "id": task.id,
+            "code": task.code,
+            "title": task.title,
+            "assignee_type": task.assignee_type,
+            "assignee_name": task.assignee_name,
+            "agent_id": task.agent_id,
+            "agent_owner_name": task.agent_owner_name,
+            "assigned_by": user.display_name,
+        },
+    )
+    agent_wake.notify()
     return task
 
 
@@ -120,12 +135,13 @@ def create_task(
 def update_task(
     task_id: int,
     payload: TaskUpdate,
-    _user: User = Depends(require_user),
+    user: User = Depends(require_user),
     db: Session = Depends(get_db),
 ) -> TaskRecord:
     task = db.get(TaskRecord, task_id)
     if task is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found.")
+    prev_assignee = (task.assignee_type, task.assignee_name, task.agent_id)
     updates = payload.model_dump(exclude_unset=True)
     for field, value in updates.items():
         if field in {"column_status", "priority", "assignee_type"} and value is not None:
@@ -146,6 +162,23 @@ def update_task(
     db.commit()
     db.refresh(task)
     events.emit("tasks", task.project_id)
+    new_assignee = (task.assignee_type, task.assignee_name, task.agent_id)
+    if new_assignee != prev_assignee:
+        events.emit(
+            "task_assigned",
+            task.project_id,
+            data={
+                "id": task.id,
+                "code": task.code,
+                "title": task.title,
+                "assignee_type": task.assignee_type,
+                "assignee_name": task.assignee_name,
+                "agent_id": task.agent_id,
+                "agent_owner_name": task.agent_owner_name,
+                "assigned_by": user.display_name,
+            },
+        )
+        agent_wake.notify()
     return task
 
 

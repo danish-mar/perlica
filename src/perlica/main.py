@@ -10,7 +10,7 @@ from perlica.config import BASE_DIR, settings
 from perlica.database import Base, SessionLocal, engine
 from perlica.models import UserSession
 from perlica.realtime import events, set_event_loop
-from perlica.routes import agents, api, auth, chat, draw, files, projects, views
+from perlica.routes import agents, api, auth, chat, draw, files, mcp_http, projects, views
 from perlica.security import SESSION_COOKIE_NAME
 from perlica.seed import seed_initial_records
 
@@ -69,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(api.router)
     app.include_router(projects.router)
     app.include_router(agents.router)
+    app.include_router(mcp_http.router)
     app.include_router(chat.router)
     app.include_router(draw.router)
     app.include_router(files.router)

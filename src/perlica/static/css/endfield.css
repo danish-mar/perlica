@@ -2591,3 +2591,171 @@ code {
     display: none;
   }
 }
+
+/* Assigned-to-me task card highlight */
+.task-top-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-card.is-mine {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-l2));
+  border-left: 3px solid var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-card);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-card));
+}
+
+.task-card.is-mine:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card-hover));
+  border-color: var(--accent);
+}
+
+.mine-badge {
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--accent);
+  color: var(--accent-ink, #0b0c0c);
+  line-height: 1.5;
+}
+
+/* Chat alerts button & @mention autocomplete */
+.chat-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notify-btn {
+  padding: 4px 10px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border-l2);
+}
+
+.notify-btn.is-enabled {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--accent);
+}
+
+.chat-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.chat-input-wrap .chat-input {
+  width: 100%;
+}
+
+.mention-popup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--bg-panel, #141615);
+  border: 1px solid var(--border-l2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.mention-popup[hidden] {
+  display: none;
+}
+
+.mention-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-main, #f4f5f2);
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.mention-item:hover,
+.mention-item.is-active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.mention-kind {
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--border-l2);
+}
+
+.mention-kind.is-agent {
+  color: #5ec2d6;
+  border-color: color-mix(in srgb, #5ec2d6 45%, transparent);
+}
+
+.mention-kind.is-human {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.mention-name {
+  font-weight: 600;
+}
+
+.mention-meta {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.mention-pill {
+  display: inline-block;
+  padding: 0 5px;
+  font-weight: 600;
+  background: color-mix(in srgb, #5ec2d6 18%, transparent);
+  color: #7cd8ea;
+}
+
+.mention-pill.is-me {
+  background: var(--accent);
+  color: var(--accent-ink, #0b0c0c);
+}
+
+.chat-msg.is-mention-me {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-l1));
+  border-left: 3px solid var(--accent);
+}
+
+/* Agent terminate / ready-to-remove highlight */
+.sub-agent-row.is-terminated {
+  border-color: color-mix(in srgb, #ef4444 55%, var(--border-l1));
+  background: color-mix(in srgb, #ef4444 8%, transparent);
+}
+
+.terminated-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: #ef4444;
+  color: #fff;
+  vertical-align: middle;
+}
+
+.action-link.is-remove-ready {
+  padding: 3px 9px;
+  border: 1px solid #ef4444;
+  font-weight: 700;
+}

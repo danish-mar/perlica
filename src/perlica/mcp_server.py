@@ -38,10 +38,10 @@ def _request(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
 
 @mcp.tool()
 def heartbeat(status: str = "WORKING") -> dict[str, Any]:
-    """Report this agent's live status to Perlica (IDLE, WORKING, or OFFLINE)."""
+    """Report this agent's live status to Perlica (IDLE, WORKING, OFFLINE, or TERMINATED)."""
     clean = status.strip().upper()
-    if clean not in {"IDLE", "WORKING", "OFFLINE"}:
-        raise ValueError("status must be IDLE, WORKING, or OFFLINE")
+    if clean not in {"IDLE", "WORKING", "OFFLINE", "TERMINATED"}:
+        raise ValueError("status must be IDLE, WORKING, OFFLINE, or TERMINATED")
     return _request("POST", "/api/agent/heartbeat", {"status": clean})
 
 
@@ -59,26 +59,35 @@ def create_task(
     priority: str = "NORMAL",
     tag: str = "GENERAL",
     project_id: int = 1,
+    assignee_type: str | None = None,
+    assignee_name: str | None = None,
+    agent_id: int | None = None,
 ) -> dict[str, Any]:
-    """Create a new Kanban task assigned to this agent in the given project."""
+    """Create a new Kanban task in the given project. Defaults to this agent unless assignee fields are provided."""
     clean_col = column_status.strip().upper()
     if clean_col not in {"BACKLOG", "IN_PROGRESS", "REVIEW", "DONE"}:
         raise ValueError("column_status must be BACKLOG, IN_PROGRESS, REVIEW, or DONE")
     clean_prio = priority.strip().upper()
     if clean_prio not in {"LOW", "NORMAL", "HIGH"}:
         raise ValueError("priority must be LOW, NORMAL, or HIGH")
-    return _request(
-        "POST",
-        "/api/agent/tasks",
-        {
-            "title": title,
-            "description": description,
-            "column_status": clean_col,
-            "priority": clean_prio,
-            "tag": tag,
-            "project_id": project_id,
-        },
-    )
+    body: dict[str, Any] = {
+        "title": title,
+        "description": description,
+        "column_status": clean_col,
+        "priority": clean_prio,
+        "tag": tag,
+        "project_id": project_id,
+    }
+    if assignee_type is not None:
+        clean_type = assignee_type.strip().upper()
+        if clean_type not in {"HUMAN", "AGENT"}:
+            raise ValueError("assignee_type must be HUMAN or AGENT")
+        body["assignee_type"] = clean_type
+    if assignee_name is not None:
+        body["assignee_name"] = assignee_name
+    if agent_id is not None:
+        body["agent_id"] = agent_id
+    return _request("POST", "/api/agent/tasks", body)
 
 
 @mcp.tool()
@@ -104,8 +113,28 @@ def read_chat(project_id: int = 1, limit: int = 30) -> list[dict[str, Any]]:
 
 @mcp.tool()
 def send_chat(content: str, project_id: int = 1) -> dict[str, Any]:
-    """Post a message to the project's shared Chat room to talk with other agents and users."""
+    """Post a message to the project's shared Chat room. Supports @Name, @all, @all-members, and @all-agents."""
     return _request("POST", "/api/agent/chat", {"content": content, "project_id": project_id})
+
+
+@mcp.tool()
+def wait_for_events(
+    project_id: int = 1,
+    since_chat_id: int = 0,
+    known_task_ids: list[int] | None = None,
+    timeout: int = 55,
+) -> dict[str, Any]:
+    """Long-poll until this agent is @mentioned (@Name, @all, @all-agents) or assigned a new task."""
+    params = f"project_id={project_id}&since_chat_id={since_chat_id}&timeout={max(1, min(timeout, 55))}"
+    if known_task_ids is not None:
+        params += f"&known_task_ids={','.join(str(i) for i in known_task_ids)}"
+    return _request("GET", f"/api/agent/wait?{params}")
+
+
+@mcp.tool()
+def terminate(reason: str = "") -> dict[str, Any]:
+    """Mark this agent TERMINATED after cleanup so the owner can manually remove it from /team."""
+    return _request("POST", "/api/agent/terminate", {"reason": reason})
 
 
 def main() -> None:

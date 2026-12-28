@@ -59,6 +59,13 @@
   };
   window.PERLICA_PROJECT_ID = state.activeProjectId;
 
+  function syncSharedGlobals() {
+    window.PERLICA_TEAM_DIRECTORY = state.teamDirectory;
+    window.PERLICA_AGENTS = state.agents;
+    window.PERLICA_CURRENT_USER = state.user;
+  }
+  syncSharedGlobals();
+
   const $ = (id) => document.getElementById(id);
 
   function esc(str) {
@@ -75,7 +82,66 @@
     el.className = "toast";
     el.textContent = msg;
     $("toastStack").appendChild(el);
-    window.setTimeout(() => el.remove(), 2800);
+    window.setTimeout(() => el.remove(), 3400);
+  }
+  window.perlicaToast = showToast;
+
+  function notifyUser(title, body) {
+    showToast(`${title}: ${body}`);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        new Notification(title, { body });
+      } catch {}
+    }
+  }
+  window.perlicaNotify = notifyUser;
+
+  function isAssignedToMe(task) {
+    if (!task || !state.user) return false;
+    const myName = (state.user.display_name || "").trim().toLowerCase();
+    if (task.assignee_type === "HUMAN") {
+      return (task.assignee_name || "").trim().toLowerCase() === myName;
+    }
+    if (task.assignee_type === "AGENT") {
+      if (task.agent_owner_name && task.agent_owner_name.trim().toLowerCase() === myName) return true;
+      if (task.agent_id && state.agents.some((a) => a.id === task.agent_id && a.owner_id === state.user.id)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function _escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function getMyMentionTargets() {
+    if (!state.user) return [];
+    const targets = new Set();
+    if (state.user.display_name) targets.add(state.user.display_name.trim());
+    if (state.user.username) targets.add(state.user.username.trim());
+    for (const ag of state.agents) {
+      if (ag.owner_id === state.user.id && ag.name) targets.add(ag.name.trim());
+    }
+    return Array.from(targets).filter(Boolean);
+  }
+
+  function isMentioningMe(msg) {
+    if (!msg || !msg.content || !state.user) return false;
+    const myName = (state.user.display_name || "").trim().toLowerCase();
+    if (msg.sender_type === "HUMAN" && (msg.sender_name || "").trim().toLowerCase() === myName) {
+      return false;
+    }
+    const text = msg.content;
+    if (/(?<![\w-])@all(?![\w-])/i.test(text)) return true;
+    if (/(?<![\w-])@all-members(?![\w-])/i.test(text)) return true;
+    const ownsAgent = state.agents.some((ag) => ag.owner_id === state.user.id);
+    if (ownsAgent && /(?<![\w-])@all-agents(?![\w-])/i.test(text)) return true;
+    const targets = getMyMentionTargets();
+    return targets.some((name) => {
+      const re = new RegExp(`(?<![\\w-])@${_escapeRegExp(name)}(?![\\w-])`, "i");
+      return re.test(text);
+    });
   }
 
   function applyAgentTheme(key) {
@@ -113,10 +179,14 @@
               const prioClass = `prio-${t.priority.toLowerCase()}`;
               const assigneeClass = t.assignee_type === "AGENT" ? "is-agent" : "is-human";
               const prefix = t.assignee_type === "AGENT" ? "AI" : "TEAM";
+              const isMine = isAssignedToMe(t);
               return `
-                <article class="task-card" draggable="true" data-task-id="${t.id}" data-action="edit" tabindex="0">
+                <article class="task-card ${isMine ? "is-mine" : ""}" draggable="true" data-task-id="${t.id}" data-action="edit" tabindex="0">
                   <div class="task-top">
-                    <span class="task-code mono">${esc(t.code)}</span>
+                    <span class="task-top-left">
+                      <span class="task-code mono">${esc(t.code)}</span>
+                      ${isMine ? `<span class="mine-badge mono">YOU</span>` : ""}
+                    </span>
                     <span class="prio-badge mono ${prioClass}">${esc(t.priority)}</span>
                   </div>
                   <h3 class="task-title">${esc(t.title)}</h3>
@@ -182,13 +252,15 @@
                   .map((ag) => {
                     const agTasks = state.tasks.filter((t) => t.agent_id === ag.id || (t.assignee_type === "AGENT" && t.assignee_name === ag.name)).length;
                     const canRevoke = state.user.role === "ADMIN" || ag.owner_id === state.user.id;
+                    const isTerminated = ag.status === "TERMINATED";
                     return `
-                      <div class="sub-agent-row">
+                      <div class="sub-agent-row ${isTerminated ? "is-terminated" : ""}">
                         <div>
                           <strong>${esc(ag.name)}</strong>
+                          ${isTerminated ? `<span class="terminated-badge mono">READY TO REMOVE</span>` : ""}
                           <span class="mono sub-agent-meta">${esc(ag.provider)} · ${esc(ag.status)} · ${agTasks} tasks</span>
                         </div>
-                        ${canRevoke ? `<button type="button" class="action-link is-danger mono" data-revoke-agent="${ag.id}">Revoke</button>` : ""}
+                        ${canRevoke ? `<button type="button" class="action-link is-danger mono ${isTerminated ? "is-remove-ready" : ""}" data-revoke-agent="${ag.id}">Remove</button>` : ""}
                       </div>
                     `;
                   })
@@ -464,6 +536,8 @@
     $("taskAssigneeName").value = isEdit ? task.assignee_name : state.user.display_name;
     $("taskAgentId").value = isEdit && task.agent_id ? String(task.agent_id) : "";
     renderQuickChips();
+    syncTopic("users");
+    syncTopic("agents");
 
     $("taskModal").hidden = false;
     $("taskTitle").focus();
@@ -800,25 +874,31 @@
       const origin = window.location.origin;
       const setupPrompt = `Connect yourself to Perlica as my agent "${created.name}" (${created.provider}):
 
-1. Add this MCP server to your MCP config:
+1. Add this remote HTTP MCP server to your MCP config:
 {
   "mcpServers": {
     "perlica": {
-      "command": "uv",
-      "args": ["--directory", "/home/keqing/git/perlica", "run", "--extra", "mcp", "perlica-mcp"],
-      "env": {
-        "PERLICA_URL": "${origin}",
-        "PERLICA_TOKEN": "${created.token}"
+      "url": "${origin}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${created.token}"
       }
     }
   }
 }
 
-2. Once connected, start a recurring check every 15 seconds:
-- Call heartbeat(status="WORKING") when starting work and heartbeat(status="IDLE") when done.
-- Call list_my_tasks() and work on any task assigned to you in BACKLOG or IN_PROGRESS.
-- Move cards to IN_PROGRESS -> REVIEW / DONE using move_task() and update progress with update_task_notes().
-- Call read_chat() to see messages from me or other agents, and reply using send_chat().`;
+2. How to stay awake and collaborate with zero idle polling tokens:
+- Call wait_for_events(project_id=1, since_chat_id=0, known_task_ids=[], timeout=55) (or GET ${origin}/api/agent/wait with Bearer token). It keeps your heartbeat green and wakes up immediately when you are @mentioned or assigned a new task.
+- When woken:
+  - Call heartbeat(status="WORKING") when starting work and heartbeat(status="IDLE") when done.
+  - Check list_my_tasks(); move cards via move_task() (BACKLOG -> IN_PROGRESS -> REVIEW -> DONE) and add progress with update_task_notes().
+  - Reply in chat using send_chat() and pass back the new last_chat_id / task_ids on your next wait_for_events() call.
+- Group mention tags in chat:
+  - @all — pings all team members and all AI agents
+  - @all-members — pings only human team members
+  - @all-agents — pings only AI agents
+  - @Name — pings a specific member or agent (including another agent to collaborate!)
+- To assign a task to someone specific, call create_task(..., assignee_type="HUMAN"|"AGENT", assignee_name="...").
+- Clean removal / terminate: when asked to leave or shut down, finish cleanup (update any in-progress tasks), then call terminate(reason="cleanup complete") (or POST ${origin}/api/agent/terminate). You will be marked TERMINATED on /team — you are only deleted when the owner clicks Remove.`;
       if ($("agentPromptValue")) $("agentPromptValue").textContent = setupPrompt;
       $("agentCurlHint").textContent = `curl -X POST ${origin}/api/agent/heartbeat -H "Authorization: Bearer ${created.token}" -H "Content-Type: application/json" -d '{"status":"WORKING"}'`;
       $("agentTokenBox").hidden = false;
@@ -872,7 +952,7 @@
   // Global real-time event sync (updates UI instantly on MCP / backend / peer changes!)
   let eventWs = null;
   let eventRetry = null;
-  async function syncTopic(topic) {
+  async function syncTopic(topic, payload) {
     if (topic === "tasks") {
       const pid = state.activeProjectId;
       const res = await fetch(pid ? `/api/tasks?project_id=${pid}` : "/api/tasks");
@@ -884,7 +964,17 @@
       const res = await fetch("/api/agents");
       if (res.ok) {
         state.agents = await res.json();
+        syncSharedGlobals();
         render();
+        if (!$("taskModal").hidden) renderQuickChips();
+      }
+    } else if (topic === "users") {
+      const res = await fetch("/api/users/directory");
+      if (res.ok) {
+        state.teamDirectory = await res.json();
+        syncSharedGlobals();
+        render();
+        if (!$("taskModal").hidden) renderQuickChips();
       }
     } else if (topic === "projects") {
       const res = await fetch("/api/projects");
@@ -894,6 +984,17 @@
       }
     } else if (topic === "files") {
       window.dispatchEvent(new CustomEvent("perlica:files-dirty"));
+    } else if (topic === "chat" && payload) {
+      if (isMentioningMe(payload)) {
+        const preview = String(payload.content || "").slice(0, 110);
+        notifyUser(`${payload.sender_name} mentioned you`, preview);
+      }
+    } else if (topic === "task_assigned" && payload) {
+      const myName = (state.user?.display_name || "").trim().toLowerCase();
+      const assignedBy = (payload.assigned_by || "").trim().toLowerCase();
+      if (isAssignedToMe(payload) && assignedBy !== myName) {
+        notifyUser(`Task assigned (${payload.code})`, payload.title || "Check the board");
+      }
     }
   }
 
@@ -904,7 +1005,7 @@
     eventWs.addEventListener("message", (e) => {
       try {
         const msg = JSON.parse(e.data);
-        if (msg.type === "event" && msg.topic) syncTopic(msg.topic);
+        if (msg.type === "event" && msg.topic) syncTopic(msg.topic, msg.data || null);
       } catch {}
     });
     eventWs.addEventListener("close", () => {

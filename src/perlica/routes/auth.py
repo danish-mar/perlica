@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from perlica.database import get_db
 from perlica.deps import require_admin, require_user
 from perlica.models import AgentTheme, Project, User, UserRole, UserSession
+from perlica.realtime import events
 from perlica.schemas import (
     AdminRoleUpdate,
     LoginRequest,
@@ -96,6 +97,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     db.add(user)
     db.commit()
     db.refresh(user)
+    events.emit("users")
     _set_session_cookie(response, db, user.id)
     return user
 
@@ -141,6 +143,7 @@ def update_profile(
         user.password_hash = hash_password(payload.new_password)
     db.commit()
     db.refresh(user)
+    events.emit("users")
     return user
 
 
@@ -187,6 +190,7 @@ def update_user_role(
     target.role = payload.role.value
     db.commit()
     db.refresh(target)
+    events.emit("users")
     return target
 
 
@@ -203,3 +207,4 @@ def delete_user(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot delete your own account.")
     db.delete(target)
     db.commit()
+    events.emit("users")

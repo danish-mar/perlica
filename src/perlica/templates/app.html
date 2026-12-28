@@ -445,23 +445,29 @@
               <p class="panel-kicker mono">// DISCUSSION</p>
               <h1 class="panel-title">Project Chat</h1>
             </div>
-            <span class="peers-badge mono">
-              <i class="live-dot"></i>
-              <span id="chatStatusText">CONNECTING</span>
-            </span>
+            <div class="chat-head-actions">
+              <button type="button" class="btn btn-ghost btn-sm notify-btn mono" id="chatNotifyBtn" hidden>Enable Alerts</button>
+              <span class="peers-badge mono">
+                <i class="live-dot"></i>
+                <span id="chatStatusText">CONNECTING</span>
+              </span>
+            </div>
           </header>
 
           <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
 
           <form class="chat-composer" id="chatForm">
-            <input
-              type="text"
-              id="chatInput"
-              class="input chat-input"
-              maxlength="4000"
-              placeholder="Message your team or agents... (Enter to send)"
-              autocomplete="off"
-            />
+            <div class="chat-input-wrap">
+              <div class="mention-popup" id="mentionPopup" role="listbox" hidden></div>
+              <input
+                type="text"
+                id="chatInput"
+                class="input chat-input"
+                maxlength="4000"
+                placeholder="Message your team or type @ to mention... (Enter to send)"
+                autocomplete="off"
+              />
+            </div>
             <button type="submit" class="btn btn-primary">Send</button>
           </form>
         </div>

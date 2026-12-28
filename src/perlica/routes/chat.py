@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from perlica.database import SessionLocal, get_db
 from perlica.deps import require_user
 from perlica.models import Agent, ChatMessage, User, UserSession
+from perlica.realtime import agent_wake, events
 from perlica.routes.agents import _require_agent
 from perlica.security import SESSION_COOKIE_NAME
 
@@ -125,6 +126,8 @@ async def send_user_message(
     db.refresh(row)
     data = _serialize_msg(row)
     await chat_manager.broadcast(payload.project_id, {"type": "message", "message": data})
+    events.emit("chat", payload.project_id, data=data)
+    agent_wake.notify()
     return data
 
 
@@ -161,6 +164,8 @@ async def agent_send_chat(
     db.refresh(row)
     data = _serialize_msg(row)
     await chat_manager.broadcast(payload.project_id, {"type": "message", "message": data})
+    events.emit("chat", payload.project_id, data=data)
+    agent_wake.notify()
     return data
 
 
