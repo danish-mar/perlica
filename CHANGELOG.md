@@ -12,6 +12,10 @@ All notable changes to **Perlica** are documented in this file.
   - Live speaking indicators (VAD), persistent compact Voice Mini-Bar across all workspace tabs, and graceful Listen-Only fallback when microphone access is blocked.
   - Frontend **input mic** (hot-swap, saved in `localStorage`) and **output speaker** (`setSinkId`) selectors with `devicechange` auto-refresh.
   - Low-bandwidth **G.711 μ-law** modes (`8kHz μ-law` 64 kbps, `16kHz μ-law` 128 kbps default, `16kHz PCM` 256 kbps), upload backpressure frame dropping, tight adaptive jitter buffer, live RTT ping/pong readout, and auto-reconnect.
+- **Built-in Self-Signed HTTPS (`:8447`) alongside HTTP (`:8000`)**:
+  - Auto-generates persistent self-signed TLS certs in `data/certs/` via `openssl` (`src/perlica/tls.py`) with local IP & `SSL_EXTRA_SANS` support.
+  - Runs both HTTP and HTTPS in a single `perlica` process so all in-memory WebSocket hubs stay shared across `http://...:8000` (REST/MCP agents) and `https://...:8447` (browser mic/spatial voice on LAN).
+  - Enabled by default in `Dockerfile` and `docker-compose.yml` (`SSL_PORT=8447`).
 
 ## [0.3.0] - 2026-12-29
 

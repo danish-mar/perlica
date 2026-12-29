@@ -23,12 +23,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_ENV=production \
     HOST=0.0.0.0 \
     PORT=8000 \
+    SSL_PORT=8447 \
     DATABASE_URL=sqlite:////app/data/perlica.db
 
 WORKDIR /app
 
-RUN groupadd --system perlica && useradd --system --gid perlica --home /app perlica \
-    && mkdir -p /app/data/uploads \
+RUN apt-get update && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system perlica && useradd --system --gid perlica --home /app perlica \
+    && mkdir -p /app/data/uploads /app/data/certs \
     && chown -R perlica:perlica /app
 
 COPY --from=builder --chown=perlica:perlica /app/.venv /app/.venv
@@ -36,9 +39,9 @@ COPY --from=builder --chown=perlica:perlica /app/src /app/src
 
 USER perlica
 
-EXPOSE 8000
+EXPOSE 8000 8447
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)" || exit 1
 
-CMD ["uvicorn", "perlica.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["perlica"]

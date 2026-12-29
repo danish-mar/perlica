@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     host: str = "127.0.0.1"
     port: int = 8000
+    ssl_port: int | None = None
+    ssl_certfile: str | None = None
+    ssl_keyfile: str | None = None
+    ssl_extra_sans: str = ""  # comma-separated extra IPs or DNS names
 
     # Swap this single URL to switch between local SQLite (.db) and PostgreSQL:
     #   SQLite:     sqlite:///./data/perlica.db

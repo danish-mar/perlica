@@ -6,11 +6,16 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+      - "8447:8447"
     environment:
       APP_NAME: PERLICA
       APP_ENV: production
       HOST: 0.0.0.0
       PORT: 8000
+      # Self-signed HTTPS listener (enables mic / spatial voice chat on LAN)
+      SSL_PORT: 8447
+      # Optional: add your LAN IP/hostname to the cert SANs
+      # SSL_EXTRA_SANS: "10.70.6.222,perlica.local"
       # Default: persistent local SQLite (.db) inside ./data
       DATABASE_URL: sqlite:////app/data/perlica.db
       # To use the PostgreSQL service below instead, start with:
