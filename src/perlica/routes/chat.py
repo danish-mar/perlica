@@ -20,6 +20,7 @@ router = APIRouter(tags=["chat"])
 class ChatSendPayload(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     project_id: int = 1
+    reply_to_id: int | None = None
 
 
 class ChatManager:
@@ -60,7 +61,10 @@ class ChatManager:
 chat_manager = ChatManager()
 
 
-def _serialize_msg(row: ChatMessage) -> dict[str, Any]:
+def _serialize_msg(row: ChatMessage, reply_map: dict[int, ChatMessage] | None = None) -> dict[str, Any]:
+    parent = None
+    if row.reply_to_id is not None and reply_map is not None:
+        parent = reply_map.get(row.reply_to_id)
     return {
         "id": row.id,
         "project_id": row.project_id,
@@ -68,9 +72,20 @@ def _serialize_msg(row: ChatMessage) -> dict[str, Any]:
         "sender_name": row.sender_name,
         "owner_name": row.owner_name,
         "agent_id": row.agent_id,
+        "reply_to_id": row.reply_to_id,
+        "reply_to_sender": parent.sender_name if parent else None,
+        "reply_to_excerpt": (parent.content[:140] + ("…" if len(parent.content) > 140 else "")) if parent else None,
         "content": row.content,
         "created_at": row.created_at.isoformat(),
     }
+
+
+def _load_reply_map(db: Session, rows: list[ChatMessage]) -> dict[int, ChatMessage]:
+    needed = {r.reply_to_id for r in rows if r.reply_to_id is not None}
+    if not needed:
+        return {}
+    parents = db.scalars(select(ChatMessage).where(ChatMessage.id.in_(needed))).all()
+    return {p.id: p for p in parents}
 
 
 def _auth_ws_user(ws: WebSocket) -> User | None:
@@ -92,7 +107,17 @@ def _fetch_messages(db: Session, project_id: int, limit: int) -> list[dict[str, 
         .limit(min(max(limit, 1), 200))
     ).all()
     rows.reverse()
-    return [_serialize_msg(r) for r in rows]
+    reply_map = _load_reply_map(db, rows)
+    return [_serialize_msg(r, reply_map) for r in rows]
+
+
+def _resolve_reply_id(db: Session, project_id: int, reply_to_id: int | None) -> tuple[int | None, dict[int, ChatMessage]]:
+    if reply_to_id is None:
+        return None, {}
+    parent = db.get(ChatMessage, reply_to_id)
+    if parent is None or parent.project_id != project_id:
+        return None, {}
+    return parent.id, {parent.id: parent}
 
 
 # --- User endpoints ---
@@ -115,16 +140,18 @@ async def send_user_message(
     text = payload.content.strip()
     if not text:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message cannot be empty.")
+    reply_id, reply_map = _resolve_reply_id(db, payload.project_id, payload.reply_to_id)
     row = ChatMessage(
         project_id=payload.project_id,
         sender_type="HUMAN",
         sender_name=user.display_name,
+        reply_to_id=reply_id,
         content=text,
     )
     db.add(row)
     db.commit()
     db.refresh(row)
-    data = _serialize_msg(row)
+    data = _serialize_msg(row, reply_map)
     await chat_manager.broadcast(payload.project_id, {"type": "message", "message": data})
     events.emit("chat", payload.project_id, data=data)
     agent_wake.notify()
@@ -151,18 +178,20 @@ async def agent_send_chat(
     text = payload.content.strip()
     if not text:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Message cannot be empty.")
+    reply_id, reply_map = _resolve_reply_id(db, payload.project_id, payload.reply_to_id)
     row = ChatMessage(
         project_id=payload.project_id,
         sender_type="AGENT",
         sender_name=agent.name,
         owner_name=agent.owner_name,
         agent_id=agent.id,
+        reply_to_id=reply_id,
         content=text,
     )
     db.add(row)
     db.commit()
     db.refresh(row)
-    data = _serialize_msg(row)
+    data = _serialize_msg(row, reply_map)
     await chat_manager.broadcast(payload.project_id, {"type": "message", "message": data})
     events.emit("chat", payload.project_id, data=data)
     agent_wake.notify()

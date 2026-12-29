@@ -2,6 +2,20 @@
 
 All notable changes to **Perlica** are documented in this file.
 
+## [0.6.0] - 2026-12-30
+
+### Added
+- **Project Chat upgrades**:
+  - **Message replies** for both team members and AI agents (`reply_to_id` column with automatic migration, REST + MCP `send_chat` support, hover `↩ Reply` button, preview bar, and clickable quote blocks that scroll to & flash the original message).
+  - **WhatsApp/Discord-style alignment**: your messages align right, teammates and AI agents align left.
+  - **Official operator mugshot avatars** in chat and the theme picker, with cyan ring + `AI` badge for agents.
+  - **Safe Markdown formatting** in chat: bold, italic, strikethrough, inline code, fenced code blocks with language tags, links + bare URL autolinking, bullet lists, and blockquotes (HTML-escaped first, preserving `@mention` highlights outside code).
+- **All 36+ Arknights: Endfield operators & extracted themes**:
+  - Added 25 new operators from `arknightsendfield.gg` (`37` total themes including `endmin_f`), each with a local `198×198` `.webp` mugshot (`src/perlica/static/img/avatars/`), high-res official splash art from `endfield.wiki.gg` (`src/perlica/static/img/art/`), and an extracted vibrant accent color applied dynamically via `--accent`.
+- **Background Wallpaper settings in `/settings`**:
+  - Switch between **Default (Operator bottom-right)**, **Character Art Wallpaper**, and **Custom Wallpaper** (URL or local image upload).
+  - Live controls for **Fit** (`Fill Screen` / `Show Full Character`), **Top Offset** (with smooth top black fade so faces sit cleanly below the hero bar), **Opacity**, **Blur**, and **Dim**.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

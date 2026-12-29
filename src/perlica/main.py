@@ -43,6 +43,11 @@ def _ensure_compat_columns() -> None:
         if "is_pinned" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE file_folders ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0"))
+    if "chat_messages" in tables:
+        cols = {c["name"] for c in inspector.get_columns("chat_messages")}
+        if "reply_to_id" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE chat_messages ADD COLUMN reply_to_id INTEGER"))
 
 
 @asynccontextmanager

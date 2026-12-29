@@ -11,7 +11,7 @@ from perlica.database import get_db
 from perlica.models import Agent, AssigneeType, ChatMessage, TaskColumn, TaskPriority, TaskRecord
 from perlica.realtime import agent_wake, events
 from perlica.routes.agents import _require_agent, _serialize_agent, create_task_for_agent, wait_for_agent_events
-from perlica.routes.chat import _fetch_messages, _serialize_msg, chat_manager
+from perlica.routes.chat import _fetch_messages, _resolve_reply_id, _serialize_msg, chat_manager
 from perlica.schemas import TaskRead
 
 router = APIRouter(tags=["mcp"])
@@ -117,12 +117,13 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "send_chat",
-        "description": "Post a message to the project's shared Chat room. Supports @Name, @all (everyone), @all-members (humans only), and @all-agents (AI agents only).",
+        "description": "Post a message to the project's shared Chat room. Supports reply_to_id, @Name, @all, @all-members, and @all-agents.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "content": {"type": "string", "minLength": 1, "maxLength": 4000},
                 "project_id": {"type": "integer", "default": 1},
+                "reply_to_id": {"type": "integer", "description": "Optional message ID to reply to."},
             },
             "required": ["content"],
         },
@@ -257,19 +258,22 @@ async def _call_tool(name: str, args: dict[str, Any], agent: Agent, db: Session)
         if not content:
             raise ValueError("content cannot be empty")
         project_id = int(args.get("project_id", 1))
+        raw_reply = args.get("reply_to_id")
+        reply_id, reply_map = _resolve_reply_id(db, project_id, int(raw_reply) if raw_reply is not None else None)
         row = ChatMessage(
             project_id=project_id,
             sender_type="AGENT",
             sender_name=agent.name,
             owner_name=agent.owner_name,
             agent_id=agent.id,
+            reply_to_id=reply_id,
             content=content[:4000],
         )
         agent.last_seen_at = datetime.now(UTC)
         db.add(row)
         db.commit()
         db.refresh(row)
-        data = _serialize_msg(row)
+        data = _serialize_msg(row, reply_map)
         await chat_manager.broadcast(project_id, {"type": "message", "message": data})
         events.emit("chat", project_id, data=data)
         agent_wake.notify()

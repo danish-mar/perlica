@@ -112,9 +112,12 @@ def read_chat(project_id: int = 1, limit: int = 30) -> list[dict[str, Any]]:
 
 
 @mcp.tool()
-def send_chat(content: str, project_id: int = 1) -> dict[str, Any]:
-    """Post a message to the project's shared Chat room. Supports @Name, @all, @all-members, and @all-agents."""
-    return _request("POST", "/api/agent/chat", {"content": content, "project_id": project_id})
+def send_chat(content: str, project_id: int = 1, reply_to_id: int | None = None) -> dict[str, Any]:
+    """Post a message to the project's shared Chat room. Supports reply_to_id, @Name, @all, @all-members, and @all-agents."""
+    body: dict[str, Any] = {"content": content, "project_id": project_id}
+    if reply_to_id is not None:
+        body["reply_to_id"] = reply_to_id
+    return _request("POST", "/api/agent/chat", body)
 
 
 @mcp.tool()

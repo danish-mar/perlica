@@ -25,6 +25,31 @@ class AgentTheme(StrEnum):
     LIFENG = "lifeng"
     LAST_RITE = "last_rite"
     POGRANICHNIK = "pogranichnik"
+    AKEKURI = "akekuri"
+    ALESH = "alesh"
+    ANTAL = "antal"
+    ARCANE = "arcane"
+    ARCLIGHT = "arclight"
+    ARDELIA = "ardelia"
+    ARGENT_FLOW = "argent_flow"
+    AVYWENNA = "avywenna"
+    CAMILLE = "camille"
+    CATCHER = "catcher"
+    DA_PAN = "da_pan"
+    ESTELLA = "estella"
+    FLUORITE = "fluorite"
+    KAY = "kay"
+    LIINO = "liino"
+    MI_FU = "mi_fu"
+    MIMINO = "mimino"
+    PURRCHENA = "purrchena"
+    ROSSI = "rossi"
+    SI = "si"
+    SNOWSHINE = "snowshine"
+    TANGTANG = "tangtang"
+    TYPHOEUS = "typhoeus"
+    XAIHI = "xaihi"
+    ZHUANG_FANGYI = "zhuang_fangyi"
 
 
 class TaskColumn(StrEnum):
@@ -262,6 +287,11 @@ class ChatMessage(Base):
     agent_id: Mapped[int | None] = mapped_column(
         ForeignKey("agents.id", ondelete="SET NULL"),
         nullable=True,
+    )
+    reply_to_id: Mapped[int | None] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, nullable=False)

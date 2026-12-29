@@ -78,6 +78,7 @@
     window.PERLICA_TEAM_DIRECTORY = state.teamDirectory;
     window.PERLICA_AGENTS = state.agents;
     window.PERLICA_CURRENT_USER = state.user;
+    window.PERLICA_AGENT_THEMES = state.agentThemes;
   }
   syncSharedGlobals();
 
@@ -186,14 +187,85 @@
     });
   }
 
+  const WP_DEFAULTS = { mode: "corner", customUrl: "", fit: "contain", offsetY: 140, opacity: 55, blur: 0, dim: 35 };
+  let wpState = { ...WP_DEFAULTS };
+  try {
+    const savedWp = JSON.parse(localStorage.getItem("perlica-wallpaper") || "null");
+    if (savedWp && typeof savedWp === "object") wpState = { ...WP_DEFAULTS, ...savedWp };
+  } catch {}
+
+  function saveWpState() {
+    try {
+      localStorage.setItem("perlica-wallpaper", JSON.stringify(wpState));
+    } catch {
+      showToast("Image too large to save locally — try pasting a URL instead.");
+    }
+  }
+
+  function applyWallpaper(themeMeta) {
+    const wpEl = $("bgWallpaper");
+    const dimEl = $("bgWallpaperDim");
+    const bgChar = document.querySelector(".bg-character");
+    const meta = themeMeta || state.agentThemes.find((t) => t.key === (state.user?.agent_theme || "perlica"));
+
+    let url = "";
+    if (wpState.mode === "art" && meta) {
+      url = meta.wallpaper || meta.image || meta.avatar || "";
+    } else if (wpState.mode === "custom" && wpState.customUrl) {
+      url = wpState.customUrl;
+    }
+
+    const showWp = Boolean(url) && wpState.mode !== "corner";
+    const fitMode = wpState.fit === "contain" ? "contain" : "cover";
+    const offsetY = Number.isFinite(wpState.offsetY) ? wpState.offsetY : 140;
+    if (wpEl) {
+      wpEl.style.display = showWp ? "block" : "none";
+      wpEl.style.backgroundImage = showWp ? `url("${url.replace(/"/g, '\\"')}")` : "none";
+      wpEl.style.backgroundSize = fitMode;
+      wpEl.style.backgroundPosition = `center ${offsetY}px`;
+      wpEl.style.opacity = String((wpState.opacity ?? 55) / 100);
+      wpEl.style.filter = `blur(${wpState.blur ?? 0}px)`;
+    }
+    if (dimEl) {
+      dimEl.style.display = showWp ? "block" : "none";
+      const d = (wpState.dim ?? 35) / 100;
+      const topFade = Math.max(0, offsetY);
+      dimEl.style.background = `linear-gradient(to bottom, #090b0c 0px, #090b0c ${Math.max(0, topFade - 10)}px, rgba(9, 11, 12, ${d}) ${topFade + 80}px, rgba(9, 11, 12, ${d}) 100%)`;
+    }
+    if (bgChar) {
+      bgChar.style.display = showWp ? "none" : "";
+    }
+
+    if ($("wpModeSelect")) $("wpModeSelect").value = wpState.mode || "corner";
+    if ($("wpFitSelect")) $("wpFitSelect").value = fitMode;
+    if ($("wpOffsetY")) $("wpOffsetY").value = String(offsetY);
+    if ($("wpOffsetYVal")) $("wpOffsetYVal").textContent = `${offsetY}px`;
+    if ($("wpCustomControls")) $("wpCustomControls").hidden = wpState.mode !== "custom";
+    if ($("wpSliders")) $("wpSliders").hidden = wpState.mode === "corner";
+    if ($("wpCustomUrl") && wpState.customUrl && !wpState.customUrl.startsWith("data:")) {
+      $("wpCustomUrl").value = wpState.customUrl;
+    }
+    if ($("wpOpacity")) $("wpOpacity").value = String(wpState.opacity ?? 55);
+    if ($("wpOpacityVal")) $("wpOpacityVal").textContent = `${wpState.opacity ?? 55}%`;
+    if ($("wpBlur")) $("wpBlur").value = String(wpState.blur ?? 0);
+    if ($("wpBlurVal")) $("wpBlurVal").textContent = `${wpState.blur ?? 0}px`;
+    if ($("wpDim")) $("wpDim").value = String(wpState.dim ?? 35);
+    if ($("wpDimVal")) $("wpDimVal").textContent = `${wpState.dim ?? 35}%`;
+  }
+
   function applyAgentTheme(key) {
     const themeKey = key || "perlica";
     document.documentElement.setAttribute("data-agent", themeKey);
     const meta = state.agentThemes.find((t) => t.key === themeKey);
-    const bgImg = $("bgCharacterImg");
-    if (meta && meta.image && bgImg && bgImg.getAttribute("src") !== meta.image) {
-      bgImg.src = meta.image;
+    if (meta && meta.accent) {
+      document.documentElement.style.setProperty("--accent", meta.accent);
     }
+    const bgImg = $("bgCharacterImg");
+    const targetImg = meta ? (meta.image || meta.avatar || "") : "";
+    if (targetImg && bgImg && bgImg.getAttribute("src") !== targetImg) {
+      bgImg.src = targetImg;
+    }
+    applyWallpaper(meta);
   }
 
   const PRIO_RANK = { HIGH: 0, NORMAL: 1, LOW: 2 };
@@ -467,7 +539,7 @@
       .map(
         (th) => `
           <button type="button" class="theme-swatch ${th.key === currentTheme ? "is-active" : ""}" data-profile-theme="${esc(th.key)}">
-            <img src="${esc(th.image)}" alt="" class="swatch-thumb" />
+            <img src="${esc(th.avatar || th.image)}" alt="" class="swatch-thumb" loading="lazy" />
             <span class="swatch-text">
               <strong>${esc(th.name)}</strong>
               <small class="mono"><i class="swatch-mini-dot" style="background: ${esc(th.accent)};"></i>${esc(th.tag)}</small>
@@ -1077,6 +1149,68 @@
         return;
       }
       playNotifySound(key);
+    });
+  }
+
+  // Wallpaper controls
+  if ($("wpModeSelect")) {
+    $("wpModeSelect").addEventListener("change", (e) => {
+      wpState.mode = e.target.value || "corner";
+      saveWpState();
+      applyWallpaper();
+    });
+  }
+  if ($("wpCustomUrl")) {
+    $("wpCustomUrl").addEventListener("change", (e) => {
+      wpState.customUrl = e.target.value.trim();
+      if (wpState.customUrl) wpState.mode = "custom";
+      saveWpState();
+      applyWallpaper();
+    });
+  }
+  if ($("wpUploadBtn") && $("wpCustomFile")) {
+    $("wpUploadBtn").addEventListener("click", () => $("wpCustomFile").click());
+    $("wpCustomFile").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 3.5 * 1024 * 1024) {
+        showToast("Wallpaper image must be under 3.5 MB (or use an image URL).");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        wpState.customUrl = String(reader.result || "");
+        wpState.mode = "custom";
+        saveWpState();
+        applyWallpaper();
+        showToast("Custom wallpaper applied.");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  if ($("wpClearBtn")) {
+    $("wpClearBtn").addEventListener("click", () => {
+      wpState.customUrl = "";
+      wpState.mode = "corner";
+      if ($("wpCustomUrl")) $("wpCustomUrl").value = "";
+      saveWpState();
+      applyWallpaper();
+    });
+  }
+  for (const [id, key] of [["wpOffsetY", "offsetY"], ["wpOpacity", "opacity"], ["wpBlur", "blur"], ["wpDim", "dim"]]) {
+    if ($(id)) {
+      $(id).addEventListener("input", (e) => {
+        wpState[key] = Number(e.target.value);
+        applyWallpaper();
+      });
+      $(id).addEventListener("change", saveWpState);
+    }
+  }
+  if ($("wpFitSelect")) {
+    $("wpFitSelect").addEventListener("change", (e) => {
+      wpState.fit = e.target.value === "contain" ? "contain" : "cover";
+      saveWpState();
+      applyWallpaper();
     });
   }
 

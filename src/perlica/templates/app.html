@@ -25,6 +25,10 @@
 <body>
   <div class="edge-accent-bar" aria-hidden="true"></div>
 
+  <!-- Fullscreen custom/art wallpaper layer -->
+  <div class="bg-wallpaper" id="bgWallpaper" aria-hidden="true"></div>
+  <div class="bg-wallpaper-dim" id="bgWallpaperDim" aria-hidden="true"></div>
+
   <!-- Consistent bottom-right operator backdrop behind everything -->
   <div class="bg-character" aria-hidden="true">
     <img src="{{ theme_image }}" alt="" class="bg-character-img" id="bgCharacterImg" />
@@ -495,6 +499,14 @@
 
           <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
 
+          <div class="chat-reply-bar" id="chatReplyBar" hidden>
+            <div class="chat-reply-info">
+              <span class="mono chat-reply-label" id="chatReplyLabel">REPLYING TO</span>
+              <span class="chat-reply-excerpt" id="chatReplyExcerpt"></span>
+            </div>
+            <button type="button" class="chat-reply-cancel mono" id="chatReplyCancelBtn" aria-label="Cancel reply">✕</button>
+          </div>
+
           <form class="chat-composer" id="chatForm">
             <div class="chat-input-wrap">
               <div class="mention-popup" id="mentionPopup" role="listbox" hidden></div>
@@ -649,6 +661,50 @@
                   <option value="none">Muted (No Sound)</option>
                 </select>
                 <button type="button" class="btn btn-outline" id="testNotifySoundBtn">Test</button>
+              </div>
+            </div>
+
+            <div class="field wallpaper-settings">
+              <span class="field-label mono">BACKGROUND WALLPAPER</span>
+              <select id="wpModeSelect" class="input">
+                <option value="corner">Default (Operator bottom-right)</option>
+                <option value="art">Character Art Wallpaper</option>
+                <option value="custom">Custom Wallpaper (URL or Upload)</option>
+              </select>
+
+              <div class="wp-custom-controls" id="wpCustomControls" hidden>
+                <input type="url" id="wpCustomUrl" class="input" placeholder="Paste image URL (https://...) or upload below" />
+                <div class="wp-upload-row">
+                  <input type="file" id="wpCustomFile" accept="image/*" hidden />
+                  <button type="button" class="btn btn-outline" id="wpUploadBtn">Upload Image</button>
+                  <button type="button" class="btn btn-outline" id="wpClearBtn">Clear</button>
+                </div>
+              </div>
+
+              <div class="wp-sliders" id="wpSliders" hidden>
+                <label class="wp-slider-row">
+                  <span class="mono">FIT</span>
+                  <select id="wpFitSelect" class="input">
+                    <option value="cover">Fill Screen (Cover)</option>
+                    <option value="contain">Show Full Character (Contain)</option>
+                  </select>
+                </label>
+                <label class="wp-slider-row">
+                  <span class="mono">TOP OFFSET <strong id="wpOffsetYVal">140px</strong></span>
+                  <input type="range" id="wpOffsetY" min="0" max="320" value="140" class="insp-slider" />
+                </label>
+                <label class="wp-slider-row">
+                  <span class="mono">OPACITY <strong id="wpOpacityVal">45%</strong></span>
+                  <input type="range" id="wpOpacity" min="5" max="100" value="45" class="insp-slider" />
+                </label>
+                <label class="wp-slider-row">
+                  <span class="mono">BLUR <strong id="wpBlurVal">4px</strong></span>
+                  <input type="range" id="wpBlur" min="0" max="24" value="4" class="insp-slider" />
+                </label>
+                <label class="wp-slider-row">
+                  <span class="mono">DIM <strong id="wpDimVal">45%</strong></span>
+                  <input type="range" id="wpDim" min="0" max="85" value="45" class="insp-slider" />
+                </label>
               </div>
             </div>
 
