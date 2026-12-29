@@ -39,6 +39,12 @@
   const DEFAULT_AGENTS = ["Perlica Agent", "UI Agent", "Backend Agent", "QA Agent", "Writer Agent"];
   const DEFAULT_TAGS = ["FRONTEND", "BACKEND", "API", "BUG", "UI", "DOCS", "TESTS"];
 
+  let savedCollapsedCols = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem("perlica-collapsed-cols") || "[]");
+    if (Array.isArray(raw)) savedCollapsedCols = raw;
+  } catch {}
+
   const state = {
     view: boot.initialView || "board",
     user: boot.currentUser,
@@ -50,6 +56,13 @@
     agentThemes: Array.isArray(boot.agentThemes) ? boot.agentThemes : [],
     tasks: Array.isArray(boot.tasks) ? boot.tasks : [],
     assigneeFilter: "ALL",
+    personFilter: "",
+    priorityFilter: "",
+    tagFilter: "",
+    sortBy: localStorage.getItem("perlica-sort-by") || "newest",
+    compactMode: localStorage.getItem("perlica-compact-mode") === "1",
+    heroCollapsed: localStorage.getItem("perlica-hero-collapsed") === "1",
+    collapsedCols: new Set(savedCollapsedCols),
     search: "",
     priorities: boot.priorities || ["LOW", "NORMAL", "HIGH"],
     db: {
@@ -88,8 +101,35 @@
   }
   window.perlicaToast = showToast;
 
+  const NOTIFY_SOUNDS = {
+    teams: "/static/audio/ms-teams-notification.mp3",
+    netflix: "/static/audio/netflix.mp3",
+    anime: "/static/audio/anime_sound.mp3",
+  };
+  let notifySoundKey = localStorage.getItem("perlica-notify-sound") || "teams";
+  if (notifySoundKey !== "none" && !NOTIFY_SOUNDS[notifySoundKey]) notifySoundKey = "teams";
+  const notifyAudioCache = {};
+
+  function playNotifySound(overrideKey) {
+    const key = overrideKey !== undefined ? overrideKey : notifySoundKey;
+    if (!key || key === "none" || !NOTIFY_SOUNDS[key]) return;
+    try {
+      if (!notifyAudioCache[key]) {
+        const a = new Audio(NOTIFY_SOUNDS[key]);
+        a.preload = "auto";
+        a.volume = 0.7;
+        notifyAudioCache[key] = a;
+      }
+      const audio = notifyAudioCache[key];
+      audio.currentTime = 0;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {}
+  }
+
   function notifyUser(title, body) {
     showToast(`${title}: ${body}`);
+    playNotifySound();
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       try {
         new Notification(title, { body });
@@ -156,10 +196,111 @@
     }
   }
 
+  const PRIO_RANK = { HIGH: 0, NORMAL: 1, LOW: 2 };
+
+  function hasActiveFilters() {
+    return Boolean(
+      state.search.trim() ||
+        state.assigneeFilter !== "ALL" ||
+        state.personFilter ||
+        state.priorityFilter ||
+        state.tagFilter
+    );
+  }
+
+  function renderFilterOptions() {
+    const personSel = $("filterPersonSelect");
+    if (personSel) {
+      const memberNames = Array.from(
+        new Set(
+          [
+            ...state.teamDirectory.map((u) => (u.display_name || "").trim()),
+            ...state.tasks.filter((t) => t.assignee_type === "HUMAN").map((t) => (t.assignee_name || "").trim()),
+          ].filter(Boolean)
+        )
+      ).sort((a, b) => a.localeCompare(b));
+      const agentNames = Array.from(
+        new Set(
+          [
+            ...state.agents.map((a) => (a.name || "").trim()),
+            ...state.tasks.filter((t) => t.assignee_type === "AGENT").map((t) => (t.assignee_name || "").trim()),
+          ].filter(Boolean)
+        )
+      ).sort((a, b) => a.localeCompare(b));
+
+      const opts = [
+        `<option value="">ASSIGNEE: ALL</option>`,
+        `<option value="__ME__">★ Assigned to Me</option>`,
+      ];
+      if (memberNames.length) {
+        opts.push(
+          `<optgroup label="Team Members">` +
+            memberNames.map((n) => `<option value="HUMAN:${esc(n)}">${esc(n)}</option>`).join("") +
+            `</optgroup>`
+        );
+      }
+      if (agentNames.length) {
+        opts.push(
+          `<optgroup label="AI Agents">` +
+            agentNames.map((n) => `<option value="AGENT:${esc(n)}">${esc(n)}</option>`).join("") +
+            `</optgroup>`
+        );
+      }
+      personSel.innerHTML = opts.join("");
+      personSel.value = state.personFilter;
+    }
+
+    const tagSel = $("filterTagSelect");
+    if (tagSel) {
+      const tags = Array.from(new Set(state.tasks.map((t) => (t.tag || "").trim().toUpperCase()).filter(Boolean))).sort();
+      tagSel.innerHTML =
+        `<option value="">TAG: ALL</option>` +
+        tags.map((tag) => `<option value="${esc(tag)}">${esc(tag)}</option>`).join("");
+      if (state.tagFilter && !tags.includes(state.tagFilter)) state.tagFilter = "";
+      tagSel.value = state.tagFilter;
+    }
+
+    const prioSel = $("filterPrioritySelect");
+    if (prioSel) prioSel.value = state.priorityFilter;
+    const sortSel = $("sortTasksSelect");
+    if (sortSel) sortSel.value = state.sortBy;
+
+    const myBtn = $("myTasksToggleBtn");
+    if (myBtn) myBtn.classList.toggle("is-active", state.personFilter === "__ME__");
+
+    const densityBtn = $("densityToggleBtn");
+    if (densityBtn) {
+      densityBtn.textContent = state.compactMode ? "Cards View" : "Compact View";
+      densityBtn.classList.toggle("is-active-outline", state.compactMode);
+    }
+
+    const hero = document.querySelector("#view-board .board-hero");
+    const heroBtn = $("heroCollapseBtn");
+    if (hero) hero.classList.toggle("is-collapsed", state.heroCollapsed);
+    if (heroBtn) {
+      heroBtn.textContent = state.heroCollapsed ? "▾" : "▴";
+      heroBtn.title = state.heroCollapsed ? "Expand header" : "Compact header";
+    }
+  }
+
   function getFilteredTasks() {
     const q = state.search.trim().toLowerCase();
-    return state.tasks.filter((task) => {
+    const list = state.tasks.filter((task) => {
       if (state.assigneeFilter !== "ALL" && task.assignee_type !== state.assigneeFilter) return false;
+      if (state.personFilter === "__ME__") {
+        if (!isAssignedToMe(task)) return false;
+      } else if (state.personFilter) {
+        const idx = state.personFilter.indexOf(":");
+        if (idx > 0) {
+          const kind = state.personFilter.slice(0, idx);
+          const name = state.personFilter.slice(idx + 1).toLowerCase();
+          if (task.assignee_type !== kind || (task.assignee_name || "").trim().toLowerCase() !== name) {
+            return false;
+          }
+        }
+      }
+      if (state.priorityFilter && task.priority !== state.priorityFilter) return false;
+      if (state.tagFilter && (task.tag || "").toUpperCase() !== state.tagFilter) return false;
       if (!q) return true;
       return (
         task.title.toLowerCase().includes(q) ||
@@ -169,12 +310,36 @@
         (task.description || "").toLowerCase().includes(q)
       );
     });
+
+    if (state.sortBy === "priority") {
+      list.sort((a, b) => (PRIO_RANK[a.priority] ?? 9) - (PRIO_RANK[b.priority] ?? 9) || b.id - a.id);
+    } else if (state.sortBy === "code") {
+      list.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+    }
+    return list;
   }
 
   function renderBoard() {
+    renderFilterOptions();
     const filtered = getFilteredTasks();
-    $("kanbanGrid").innerHTML = COLUMNS.map((col) => {
+    const clearBtn = $("clearFiltersBtn");
+    const statusEl = $("filterStatusText");
+    const filtering = hasActiveFilters();
+    if (clearBtn) clearBtn.hidden = !filtering;
+    if (statusEl) {
+      statusEl.textContent = filtering
+        ? `SHOWING ${filtered.length} OF ${state.tasks.length}`
+        : `${state.tasks.length} TOTAL`;
+    }
+
+    const grid = $("kanbanGrid");
+    grid.classList.toggle("is-compact", state.compactMode);
+    const colTracks = COLUMNS.map((col) => (state.collapsedCols.has(col.key) ? "56px" : "minmax(0, 1fr)")).join(" ");
+    grid.style.setProperty("--kanban-tracks", colTracks);
+
+    grid.innerHTML = COLUMNS.map((col) => {
       const items = filtered.filter((t) => t.column_status === col.key);
+      const isCollapsed = state.collapsedCols.has(col.key);
       const cardsHtml = items.length
         ? items
             .map((t) => {
@@ -182,8 +347,9 @@
               const assigneeClass = t.assignee_type === "AGENT" ? "is-agent" : "is-human";
               const prefix = t.assignee_type === "AGENT" ? "AI" : "TEAM";
               const isMine = isAssignedToMe(t);
+              const showDesc = !state.compactMode && t.description;
               return `
-                <article class="task-card ${isMine ? "is-mine" : ""}" draggable="true" data-task-id="${t.id}" data-action="edit" tabindex="0">
+                <article class="task-card ${isMine ? "is-mine" : ""} ${state.compactMode ? "is-compact" : ""}" draggable="true" data-task-id="${t.id}" data-action="edit" tabindex="0">
                   <div class="task-top">
                     <span class="task-top-left">
                       <span class="task-code mono">${esc(t.code)}</span>
@@ -192,7 +358,7 @@
                     <span class="prio-badge mono ${prioClass}">${esc(t.priority)}</span>
                   </div>
                   <h3 class="task-title">${esc(t.title)}</h3>
-                  ${t.description ? `<p class="task-desc">${esc(t.description)}</p>` : ""}
+                  ${showDesc ? `<p class="task-desc">${esc(t.description)}</p>` : ""}
                   <div class="task-footer">
                     <span class="assignee-pill mono ${assigneeClass}">${
                       t.assignee_type === "AGENT" && t.agent_owner_name
@@ -208,8 +374,9 @@
         : `<div class="col-empty">Drop a task here or click +</div>`;
 
       return `
-        <section class="kanban-col" data-col="${col.key}">
+        <section class="kanban-col ${isCollapsed ? "is-collapsed" : ""}" data-col="${col.key}" data-dropzone="${col.key}">
           <header class="col-head">
+            <button type="button" class="col-collapse-btn mono" data-toggle-col="${col.key}" title="${isCollapsed ? "Expand column" : "Collapse column"}" aria-label="${isCollapsed ? "Expand" : "Collapse"} ${esc(col.label)}">${isCollapsed ? "▸" : "▾"}</button>
             <div class="col-title-wrap">
               <span class="col-dot" aria-hidden="true"></span>
               <h2 class="col-title">${esc(col.label)}</h2>
@@ -770,6 +937,17 @@
       navigate(routeEl.dataset.route);
       return;
     }
+    const toggleColBtn = event.target.closest("[data-toggle-col]");
+    if (toggleColBtn) {
+      const colKey = toggleColBtn.dataset.toggleCol;
+      if (state.collapsedCols.has(colKey)) state.collapsedCols.delete(colKey);
+      else state.collapsedCols.add(colKey);
+      try {
+        localStorage.setItem("perlica-collapsed-cols", JSON.stringify(Array.from(state.collapsedCols)));
+      } catch {}
+      renderBoard();
+      return;
+    }
     const filterBtn = event.target.closest("[data-assignee-filter]");
     if (filterBtn) {
       state.assigneeFilter = filterBtn.dataset.assigneeFilter;
@@ -838,6 +1016,81 @@
     state.search = e.target.value;
     renderBoard();
   });
+
+  if ($("filterPersonSelect")) {
+    $("filterPersonSelect").addEventListener("change", (e) => {
+      state.personFilter = e.target.value;
+      renderBoard();
+    });
+  }
+  if ($("filterPrioritySelect")) {
+    $("filterPrioritySelect").addEventListener("change", (e) => {
+      state.priorityFilter = e.target.value;
+      renderBoard();
+    });
+  }
+  if ($("filterTagSelect")) {
+    $("filterTagSelect").addEventListener("change", (e) => {
+      state.tagFilter = e.target.value;
+      renderBoard();
+    });
+  }
+  if ($("sortTasksSelect")) {
+    $("sortTasksSelect").addEventListener("change", (e) => {
+      state.sortBy = e.target.value || "newest";
+      localStorage.setItem("perlica-sort-by", state.sortBy);
+      renderBoard();
+    });
+  }
+  if ($("myTasksToggleBtn")) {
+    $("myTasksToggleBtn").addEventListener("click", () => {
+      state.personFilter = state.personFilter === "__ME__" ? "" : "__ME__";
+      renderBoard();
+    });
+  }
+  if ($("densityToggleBtn")) {
+    $("densityToggleBtn").addEventListener("click", () => {
+      state.compactMode = !state.compactMode;
+      localStorage.setItem("perlica-compact-mode", state.compactMode ? "1" : "0");
+      renderBoard();
+    });
+  }
+  if ($("heroCollapseBtn")) {
+    $("heroCollapseBtn").addEventListener("click", () => {
+      state.heroCollapsed = !state.heroCollapsed;
+      localStorage.setItem("perlica-hero-collapsed", state.heroCollapsed ? "1" : "0");
+      renderFilterOptions();
+    });
+  }
+  if ($("profileNotifySound")) {
+    $("profileNotifySound").value = notifySoundKey;
+    $("profileNotifySound").addEventListener("change", (e) => {
+      notifySoundKey = e.target.value || "teams";
+      localStorage.setItem("perlica-notify-sound", notifySoundKey);
+    });
+  }
+  if ($("testNotifySoundBtn")) {
+    $("testNotifySoundBtn").addEventListener("click", () => {
+      const key = $("profileNotifySound")?.value || notifySoundKey;
+      if (key === "none") {
+        showToast("Notifications are muted.");
+        return;
+      }
+      playNotifySound(key);
+    });
+  }
+
+  if ($("clearFiltersBtn")) {
+    $("clearFiltersBtn").addEventListener("click", () => {
+      state.search = "";
+      state.assigneeFilter = "ALL";
+      state.personFilter = "";
+      state.priorityFilter = "";
+      state.tagFilter = "";
+      $("searchInput").value = "";
+      render();
+    });
+  }
 
   if ($("projectSelect")) {
     $("projectSelect").addEventListener("change", (e) => {
@@ -935,8 +1188,15 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("taskModal").hidden) closeModal();
-    else if (e.key === "/" && state.view === "board" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+    if (e.key === "Escape") {
+      if (!$("taskModal").hidden) {
+        closeModal();
+      } else if (state.view === "board" && state.search) {
+        state.search = "";
+        $("searchInput").value = "";
+        renderBoard();
+      }
+    } else if (e.key === "/" && state.view === "board" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
       e.preventDefault();
       $("searchInput").focus();
     }

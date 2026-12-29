@@ -185,25 +185,26 @@
             </div>
           </div>
 
-          <div class="hero-metrics">
-            <div class="metric-chip">
-              <span class="mono metric-num" id="statTotal">0</span>
-              <span class="mono metric-lbl">TASKS</span>
+            <div class="hero-metrics">
+              <div class="metric-chip">
+                <span class="mono metric-num" id="statTotal">0</span>
+                <span class="mono metric-lbl">TASKS</span>
+              </div>
+              <div class="metric-chip is-agent">
+                <span class="mono metric-num" id="statAgents">0</span>
+                <span class="mono metric-lbl">AI AGENTS</span>
+              </div>
+              <div class="metric-chip">
+                <span class="mono metric-num" id="statHumans">0</span>
+                <span class="mono metric-lbl">TEAM</span>
+              </div>
+              <div class="metric-chip is-done">
+                <span class="mono metric-num" id="statDone">0</span>
+                <span class="mono metric-lbl">DONE</span>
+              </div>
             </div>
-            <div class="metric-chip is-agent">
-              <span class="mono metric-num" id="statAgents">0</span>
-              <span class="mono metric-lbl">AI AGENTS</span>
-            </div>
-            <div class="metric-chip">
-              <span class="mono metric-num" id="statHumans">0</span>
-              <span class="mono metric-lbl">TEAM</span>
-            </div>
-            <div class="metric-chip is-done">
-              <span class="mono metric-num" id="statDone">0</span>
-              <span class="mono metric-lbl">DONE</span>
-            </div>
-          </div>
-        </header>
+            <button type="button" class="hero-collapse-btn mono" id="heroCollapseBtn" title="Compact / expand header" aria-label="Toggle compact header">▴</button>
+          </header>
 
         <!-- Controls Toolbar -->
         <div class="board-toolbar">
@@ -227,9 +228,38 @@
             </div>
           </div>
           <div class="toolbar-right">
-            <button type="button" class="btn btn-outline" data-route="settings" id="quickThemeBtn">Agent Theme</button>
+            <button type="button" class="btn btn-outline" id="densityToggleBtn" title="Toggle compact card density">Compact</button>
             <button type="button" class="btn btn-primary" data-action="new-task">+ New Task</button>
           </div>
+        </div>
+
+        <!-- Secondary Precision Filters Bar -->
+        <div class="board-filter-bar" id="boardFilterBar">
+          <button type="button" class="filter-chip mono" id="myTasksToggleBtn">MY TASKS</button>
+
+          <select id="filterPersonSelect" class="filter-select mono" aria-label="Filter by assigned person or agent">
+            <option value="">ASSIGNEE: ALL</option>
+          </select>
+
+          <select id="filterPrioritySelect" class="filter-select mono" aria-label="Filter by priority">
+            <option value="">PRIORITY: ALL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="NORMAL">NORMAL</option>
+            <option value="LOW">LOW</option>
+          </select>
+
+          <select id="filterTagSelect" class="filter-select mono" aria-label="Filter by tag">
+            <option value="">TAG: ALL</option>
+          </select>
+
+          <select id="sortTasksSelect" class="filter-select mono" aria-label="Sort tasks">
+            <option value="newest">SORT: NEWEST</option>
+            <option value="priority">SORT: PRIORITY</option>
+            <option value="code">SORT: CODE</option>
+          </select>
+
+          <button type="button" class="filter-clear-btn mono" id="clearFiltersBtn" hidden>CLEAR ✕</button>
+          <span class="filter-status mono" id="filterStatusText"></span>
         </div>
 
         <div class="kanban-grid" id="kanbanGrid" aria-label="Kanban board columns"></div>
@@ -607,6 +637,19 @@
               <span class="field-label mono">AGENT THEME</span>
               <div class="theme-picker" id="profileThemePicker"></div>
               <input type="hidden" id="profileAgentTheme" />
+            </div>
+
+            <div class="field">
+              <span class="field-label mono">NOTIFICATION SOUND</span>
+              <div class="notify-sound-row">
+                <select id="profileNotifySound" class="input">
+                  <option value="teams">MS Teams Ping (Default)</option>
+                  <option value="netflix">Netflix Jingle</option>
+                  <option value="anime">Anime Sound</option>
+                  <option value="none">Muted (No Sound)</option>
+                </select>
+                <button type="button" class="btn btn-outline" id="testNotifySoundBtn">Test</button>
+              </div>
             </div>
 
             <div class="showcase-actions">

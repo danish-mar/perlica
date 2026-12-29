@@ -3136,3 +3136,222 @@ code {
   padding: 6px 10px;
   height: 33px;
 }
+
+/* Dashboard QoL: collapsible hero, precision filter bar, collapsible columns, compact cards */
+.board-hero {
+  position: relative;
+}
+
+.hero-collapse-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-l2);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.hero-collapse-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.board-hero.is-collapsed {
+  padding: 12px 46px 12px 18px;
+}
+
+.board-hero.is-collapsed .board-subtitle,
+.board-hero.is-collapsed .cmyk-rule,
+.board-hero.is-collapsed .progress-wrap,
+.board-hero.is-collapsed .hero-meta-row {
+  display: none;
+}
+
+.board-hero.is-collapsed .board-title {
+  font-size: 20px;
+  margin: 0;
+}
+
+.board-hero.is-collapsed .metric-chip {
+  padding: 6px 10px;
+}
+
+.board-hero.is-collapsed .metric-num {
+  font-size: 16px;
+}
+
+.board-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  margin-bottom: 14px;
+}
+
+.filter-chip {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--bg-card);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-l2);
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  border-color: var(--accent);
+  color: var(--ink-main, #f4f5f2);
+}
+
+.filter-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink, #0b0c0c);
+}
+
+.filter-select {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  background: var(--bg-card);
+  color: var(--ink-main, #f4f5f2);
+  border: 1px solid var(--border-l2);
+  cursor: pointer;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.filter-clear-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+  color: #f87171;
+  border: 1px solid color-mix(in srgb, #ef4444 50%, transparent);
+  cursor: pointer;
+}
+
+.filter-clear-btn[hidden] {
+  display: none;
+}
+
+.filter-status {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.btn-outline.is-active-outline {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Dynamic column tracks for collapsible Kanban columns */
+@media (min-width: 960px) {
+  .kanban-grid {
+    grid-template-columns: var(--kanban-tracks, repeat(4, minmax(0, 1fr)));
+  }
+}
+
+.col-collapse-btn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.col-collapse-btn:hover {
+  color: var(--accent);
+}
+
+.kanban-col .col-head {
+  gap: 4px;
+}
+
+.kanban-col .col-title-wrap {
+  margin-right: auto;
+}
+
+.kanban-col.is-collapsed {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.kanban-col.is-collapsed .col-body,
+.kanban-col.is-collapsed .col-add {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .kanban-col.is-collapsed .col-head {
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 6px;
+    gap: 12px;
+    border-bottom: 0;
+    height: 100%;
+    min-height: 260px;
+  }
+
+  .kanban-col.is-collapsed .col-title-wrap {
+    margin-right: 0;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .kanban-col.is-collapsed .col-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+}
+
+/* Compact card density */
+.task-card.is-compact {
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.task-card.is-compact .task-title {
+  font-size: 13px;
+}
+
+/* Center floating voice mini-bar so it doesn't cover bottom-left Backlog cards */
+.voice-minibar {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 16px;
+}
+
+.notify-sound-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.notify-sound-row .input {
+  flex: 1;
+}

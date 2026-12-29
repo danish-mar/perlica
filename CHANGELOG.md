@@ -2,6 +2,18 @@
 
 All notable changes to **Perlica** are documented in this file.
 
+## [0.5.0] - 2026-12-30
+
+### Added
+- **Dashboard filters & QoL**:
+  - Precision filter bar with **`MY TASKS`** toggle, exact **`ASSIGNEE`** dropdown (grouped by Team Members & AI Agents), **`PRIORITY`**, auto-populated **`TAG`**, and **`SORT`** (`Newest` / `Priority` / `Code`), plus **`CLEAR ✕`** and live `SHOWING X OF Y` count.
+  - **Collapsible Kanban columns** (persisted in `localStorage`) that shrink into vertical header strips while still accepting drag-and-drop cards.
+  - **Collapsible hero banner** (`▴` / `▾`, persisted in `localStorage`) and **`Compact View` / `Cards View`** density toggle for scanning large boards.
+  - Pressing `Escape` clears search when the task modal is closed; centered the floating Voice Mini-Bar so it doesn't overlap bottom-left cards.
+- **Customizable notification sounds**:
+  - Added bundled audio alerts in `src/perlica/static/audio/`: **MS Teams Ping (default)**, **Netflix Jingle**, **Anime Sound**, plus **Muted**.
+  - Added a **`NOTIFICATION SOUND`** selector with a **`Test`** button inside `/settings`, persisted per browser via `localStorage`.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
