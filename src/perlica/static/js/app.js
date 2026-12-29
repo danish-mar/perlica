@@ -16,6 +16,7 @@
     draw: "/draw",
     files: "/files",
     chat: "/chat",
+    voice: "/voice",
     settings: "/settings",
     database: "/database",
   };
@@ -26,6 +27,7 @@
     draw: "// DRAW BOARD",
     files: "// FILE MANAGER",
     chat: "// CHAT",
+    voice: "// VOICE CHANNEL",
     settings: "// PROFILE & THEME",
     database: "// DATABASE",
   };

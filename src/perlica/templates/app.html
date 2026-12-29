@@ -85,6 +85,15 @@
           <span class="rail-label">Chat</span>
         </a>
 
+        <a href="/voice" class="rail-btn" data-route="voice" title="Spatial Voice Channel" aria-label="Voice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+          <span class="rail-label">Voice</span>
+        </a>
+
         <a href="/settings" class="rail-btn" data-route="settings" title="Profile, Theme & Admin" aria-label="Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="12" cy="12" r="3"></circle>
@@ -473,6 +482,96 @@
         </div>
       </section>
 
+      <!-- SPATIAL VOICE CHANNEL VIEW -->
+      <section class="view" id="view-voice" data-view="voice" hidden>
+        <div class="voice-shell">
+          <header class="voice-head">
+            <div>
+              <p class="panel-kicker mono">// VOICE CHANNEL</p>
+              <h1 class="panel-title">Spatial Voice</h1>
+            </div>
+            <div class="voice-head-meta">
+              <span class="mono voice-latency" id="voiceLatency">16kHz PCM · WS</span>
+              <span class="peers-badge mono">
+                <i class="live-dot" id="voiceLiveDot"></i>
+                <span id="voiceStatusText">OFFLINE</span>
+              </span>
+            </div>
+          </header>
+
+          <div class="voice-notice mono" id="voiceNotice" hidden></div>
+
+          <div class="voice-settings-bar">
+            <label class="voice-select-field">
+              <span class="mono">INPUT MIC</span>
+              <select id="voiceInputSelect" class="input voice-select">
+                <option value="">Default Microphone</option>
+              </select>
+            </label>
+            <label class="voice-select-field" id="voiceOutputWrap" hidden>
+              <span class="mono">OUTPUT</span>
+              <select id="voiceOutputSelect" class="input voice-select">
+                <option value="">Default Speaker</option>
+              </select>
+            </label>
+            <label class="voice-select-field">
+              <span class="mono">MODE</span>
+              <select id="voiceQualitySelect" class="input voice-select">
+                <option value="low">Low BW · 8kHz μ-law (64 kbps)</option>
+                <option value="balanced" selected>Fast · 16kHz μ-law (128 kbps)</option>
+                <option value="lan">HQ LAN · 16kHz PCM (256 kbps)</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-outline voice-refresh-btn mono" id="voiceRefreshDevsBtn" title="Refresh audio devices">↺</button>
+          </div>
+
+          <div class="voice-layout">
+            <div class="voice-stage-wrap">
+              <div class="voice-stage-label mono">
+                <span>2D SPATIAL STAGE</span>
+                <span id="voiceStageHint">Drag avatars to pan audio in 3D space</span>
+              </div>
+              <div class="voice-stage" id="voiceStage">
+                <div class="voice-ring voice-ring-1" aria-hidden="true"></div>
+                <div class="voice-ring voice-ring-2" aria-hidden="true"></div>
+                <div class="voice-ring voice-ring-3" aria-hidden="true"></div>
+                <div class="voice-stage-empty mono" id="voiceStageEmpty">
+                  <span>Click <strong>Join Voice</strong> to enter this project's room</span>
+                </div>
+              </div>
+            </div>
+
+            <aside class="voice-roster">
+              <div class="voice-roster-head mono">
+                <span>IN CHANNEL</span>
+                <span id="voicePeerCount">0</span>
+              </div>
+              <div class="voice-peer-list" id="voicePeerList">
+                <div class="voice-roster-empty mono">No one connected yet.</div>
+              </div>
+            </aside>
+          </div>
+
+          <footer class="voice-dock">
+            <button type="button" class="btn btn-primary voice-join-btn" id="voiceJoinBtn">Join Voice</button>
+            <div class="voice-controls">
+              <button type="button" class="btn btn-outline voice-ctrl-btn" id="voiceMuteBtn" disabled>
+                <span class="mono" id="voiceMuteLabel">MUTE</span>
+              </button>
+              <button type="button" class="btn btn-outline voice-ctrl-btn" id="voiceDeafenBtn" disabled>
+                <span class="mono" id="voiceDeafenLabel">DEAFEN</span>
+              </button>
+              <button type="button" class="btn btn-outline voice-ctrl-btn is-on" id="voiceSpatialBtn">
+                <span class="mono" id="voiceSpatialLabel">SPATIAL ON</span>
+              </button>
+              <button type="button" class="btn btn-outline voice-ctrl-btn" id="voiceResetPosBtn" disabled>
+                <span class="mono">CENTER</span>
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+
       <!-- PROFILE, AGENT THEME & ADMIN VIEW -->
       <section class="view" id="view-settings" data-view="settings" hidden>
         <div class="section-head">
@@ -675,6 +774,14 @@ DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/perlica</code></pre>
     </div>
   </div>
 
+  <div class="voice-minibar" id="voiceMiniBar" hidden>
+    <i class="live-dot"></i>
+    <span class="mono voice-minibar-text" id="voiceMiniText">VOICE LIVE</span>
+    <button type="button" class="voice-minibar-btn mono" id="voiceMiniMuteBtn">MUTE</button>
+    <button type="button" class="voice-minibar-btn mono" id="voiceMiniDeafenBtn">DEAF</button>
+    <button type="button" class="voice-minibar-btn is-danger mono" id="voiceMiniLeaveBtn">LEAVE</button>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script id="bootstrap-data" type="application/json">{{ bootstrap | tojson }}</script>
@@ -682,5 +789,6 @@ DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/perlica</code></pre>
   <script src="{{ url_for('static', path='js/draw.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/files.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/chat.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/voice.js') }}" defer></script>
 </body>
 </html>

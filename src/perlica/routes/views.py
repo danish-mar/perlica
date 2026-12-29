@@ -281,6 +281,15 @@ def chat_view(
     return _render_shell(request, db, user, initial_view="chat")
 
 
+@router.get("/voice", response_class=HTMLResponse)
+def voice_view(
+    request: Request,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+):
+    return _render_shell(request, db, user, initial_view="voice")
+
+
 @router.get("/settings", response_class=HTMLResponse)
 def settings_view(
     request: Request,

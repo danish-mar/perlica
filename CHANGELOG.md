@@ -2,6 +2,17 @@
 
 All notable changes to **Perlica** are documented in this file.
 
+## [0.4.0] - 2026-12-29
+
+### Added
+- **Spatial Voice Channel (`/voice` + `/ws/voice`)**:
+  - Low-latency binary WebSocket voice relay (`src/perlica/routes/voice.py`) with 1-byte `slot` header, project-scoped rooms, and server-side mute/deafen enforcement.
+  - Discord-style controls: Join/Disconnect, Mute/Unmute, Deafen/Undeafen (preserves previous mute state), Spatial Audio ON/OFF, Center reset, and per-peer volume sliders (`0%–200%`).
+  - Interactive 2D spatial stage powered by Web Audio API `PannerNode` (`HRTF`) for real-time left/right panning and distance falloff.
+  - Live speaking indicators (VAD), persistent compact Voice Mini-Bar across all workspace tabs, and graceful Listen-Only fallback when microphone access is blocked.
+  - Frontend **input mic** (hot-swap, saved in `localStorage`) and **output speaker** (`setSinkId`) selectors with `devicechange` auto-refresh.
+  - Low-bandwidth **G.711 μ-law** modes (`8kHz μ-law` 64 kbps, `16kHz μ-law` 128 kbps default, `16kHz PCM` 256 kbps), upload backpressure frame dropping, tight adaptive jitter buffer, live RTT ping/pong readout, and auto-reconnect.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added
